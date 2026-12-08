@@ -779,16 +779,47 @@
     lastCheckinTime: 0
   };
 
-  if (isNaN(state.rechargeBalance)) state.rechargeBalance = 0.0;
-  if (isNaN(state.earningsBalance)) state.earningsBalance = 0.0;
+  function normalizeUserState(obj) {
+    if (!obj) return;
+    if (typeof obj.balance === 'number' && !isNaN(obj.balance)) {
+      if (typeof obj.rechargeBalance !== 'number' || isNaN(obj.rechargeBalance)) {
+        obj.rechargeBalance = obj.balance;
+      }
+      delete obj.balance;
+    }
+    if (typeof obj.rechargeBalance !== 'number' || isNaN(obj.rechargeBalance)) obj.rechargeBalance = 0.0;
+    if (typeof obj.earningsBalance !== 'number' || isNaN(obj.earningsBalance)) obj.earningsBalance = 0.0;
+    if (typeof obj.totalDeposited !== 'number' || isNaN(obj.totalDeposited)) obj.totalDeposited = 0.0;
+    if (typeof obj.totalWithdrawn !== 'number' || isNaN(obj.totalWithdrawn)) obj.totalWithdrawn = 0.0;
+    if (typeof obj.totalInvested !== 'number' || isNaN(obj.totalInvested)) obj.totalInvested = 0.0;
+    if (typeof obj.dailyIncome !== 'number' || isNaN(obj.dailyIncome)) obj.dailyIncome = 0.0;
+    if (!Array.isArray(obj.activePlans)) obj.activePlans = [];
+    if (!Array.isArray(obj.transactions)) obj.transactions = [];
+    if (typeof obj.lastCheckinTime !== 'number' || isNaN(obj.lastCheckinTime)) obj.lastCheckinTime = 0;
+  }
+
+  normalizeUserState(state);
 
   function saveUserState() {
-    localStorage.setItem(userStorageKey, JSON.stringify(state));
+    const activePhone = (state.user && state.user.phone) ? state.user.phone : (localStorage.getItem('seaCargoLastPhone') || 'default_user');
+    localStorage.setItem('seaCargoUserData_' + activePhone, JSON.stringify(state));
   }
 
   const registeredUsers = JSON.parse(localStorage.getItem('seaCargoUsers') || '{}');
   let usedUtrDatabase = JSON.parse(localStorage.getItem('seaCargoUsedUtrs') || '[]');
   let pendingDeposits = JSON.parse(localStorage.getItem('seaCargoPendingDeposits') || '[]');
+
+  // 3 ROTATING UPI GATEWAY POOL (AUTO-SWITCHES EVERY 1 MINUTE)
+  const UPI_GATEWAY_POOL = [
+    { vpa: "thesolarinvest1@ybl", name: "THE SOLAR INVEST" },
+    { vpa: "Ankushtraders@airtel", name: "ANKUSH TRADERS" },
+    { vpa: "Ankush.seacargo@fam", name: "THE SEA CARGO" }
+  ];
+
+  function getActiveUpiGateway() {
+    const minuteIndex = Math.floor(Date.now() / 60000) % UPI_GATEWAY_POOL.length;
+    return UPI_GATEWAY_POOL[minuteIndex];
+  }
 
   // 9 MARITIME PLANS
   const FLEET_PLANS = [
@@ -868,8 +899,9 @@
   function launchUpi(app) {
     const amtInput = document.getElementById("depAmount");
     const amount = (amtInput && amtInput.value) ? parseFloat(amtInput.value).toFixed(2) : "350.00";
-    const vpa = "thesolarinvest1@ybl";
-    const registeredName = encodeURIComponent("THE SOLAR INVEST");
+    const activeGateway = getActiveUpiGateway();
+    const vpa = activeGateway.vpa;
+    const registeredName = encodeURIComponent(activeGateway.name);
     const upiParams = `pa=${vpa}&pn=${registeredName}&am=${amount}&cu=INR`;
     let appUrl = `upi://pay?${upiParams}`;
     if (app === 'phonepe') appUrl = `phonepe://pay?${upiParams}`;
@@ -987,7 +1019,35 @@
     return { allowed: true };
   }
 
-  function handleWithdrawalSubmit() {
+  // SEND WITHDRAWAL REQUEST TO TELEGRAM ADMIN
+  async function sendWithdrawalToTelegram(wdData) {
+    const userName = state.user ? state.user.name : "Investor";
+    const userPhone = state.user ? state.user.phone : "Unknown";
+
+    const msgText =
+      `💸 NEW WITHDRAWAL REQUEST - THE SEA CARGO\n\n` +
+      `👤 User: ${userName}\n` +
+      `📱 Mobile: +91 ${userPhone}\n` +
+      `💰 Amount: ₹${wdData.amount.toFixed(2)}\n` +
+      `🏦 Holder Name: ${wdData.name}\n` +
+      `💳 Account / UPI: ${wdData.account}\n` +
+      `🏛️ IFSC: ${wdData.ifsc || 'N/A'}\n` +
+      `🆔 Request ID: ${wdData.id}\n` +
+      `⏰ Time: ${wdData.timestamp}`;
+
+    try {
+      await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: TG_ADMIN_CHAT_ID,
+          text: msgText
+        })
+      });
+    } catch (e) {}
+  }
+
+  async function handleWithdrawalSubmit() {
     const amount = parseFloat(document.getElementById("wdAmount").value);
     const name = document.getElementById("wdName").value.trim();
     const account = document.getElementById("wdAccount").value.trim();
@@ -1023,6 +1083,15 @@
     }
 
     state.totalWithdrawn += amount;
+    const wdRecord = {
+      id: 'WD_' + Date.now(),
+      amount: amount,
+      name: name,
+      account: account,
+      ifsc: ifsc,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
     state.transactions.unshift({
       type: 'Withdrawal Pending',
       name: `Settlement to ${account}`,
@@ -1035,6 +1104,7 @@
     document.getElementById("accBankIfsc").innerText = ifsc || "UPI Instant Node";
 
     saveUserState();
+    await sendWithdrawalToTelegram(wdRecord);
     playTerminalChime('success');
     closeModal('withdrawModal');
     updateUI();
@@ -1079,6 +1149,7 @@
       `📱 Mobile: +91 ${userPhone}\n` +
       `💰 Amount: ₹${record.amount.toFixed(2)}\n` +
       `🔢 UTR No: ${record.utr}\n` +
+      `🏦 UPI ID: ${record.upiUsed || 'Default'}\n` +
       `🆔 Deposit ID: ${record.id}\n` +
       `⏰ Time: ${record.timestamp}\n\n` +
       `Tap below to Approve or Reject:`;
@@ -1217,6 +1288,7 @@
 
     const fileObj = slipInput.files[0];
     const fileName = fileObj.name;
+    const activeGateway = getActiveUpiGateway();
 
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -1227,6 +1299,7 @@
       id: 'DEP_' + Date.now(),
       utr: utr,
       amount: amt,
+      upiUsed: activeGateway.vpa,
       slip: fileName,
       status: 'PENDING',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -1449,6 +1522,7 @@
   }
 
   function updateUI() {
+    normalizeUserState(state);
     const totalBalance = state.rechargeBalance + state.earningsBalance;
     const bal = document.getElementById("balanceDisplay");
     const ledgerBal = document.getElementById("ledgerBalanceDisplay");
@@ -1500,7 +1574,8 @@
       }
     }
   }
-
+</script>
+<script>
   function switchAuthMode(tab) {
     document.getElementById("pinBox").classList.add("hidden");
     document.getElementById("signupBox").classList.add("hidden");
@@ -1536,6 +1611,16 @@
     localStorage.setItem('seaCargoLastPhone', phone);
 
     state.user = { name: user, phone: phone, dob: dob };
+    state.rechargeBalance = 0.0;
+    state.earningsBalance = 0.0;
+    state.totalDeposited = 0.0;
+    state.totalWithdrawn = 0.0;
+    state.totalInvested = 0.0;
+    state.dailyIncome = 0.0;
+    state.activePlans = [];
+    state.transactions = [];
+    state.lastCheckinTime = 0;
+
     saveUserState();
     playTerminalChime('success');
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
@@ -1569,6 +1654,7 @@
     const uKey = 'seaCargoUserData_' + phone;
     const uState = JSON.parse(localStorage.getItem(uKey) || 'null');
     if (uState) {
+      normalizeUserState(uState);
       Object.assign(state, uState);
     }
 
@@ -1592,6 +1678,7 @@
     const uKey = 'seaCargoUserData_' + phone;
     const uState = JSON.parse(localStorage.getItem(uKey) || 'null');
     if (uState) {
+      normalizeUserState(uState);
       Object.assign(state, uState);
     }
 
@@ -1691,6 +1778,7 @@
       const uKey = 'seaCargoUserData_' + lastPhone;
       const uState = JSON.parse(localStorage.getItem(uKey) || 'null');
       if (uState) {
+        normalizeUserState(uState);
         Object.assign(state, uState);
       }
     }
@@ -1704,7 +1792,6 @@
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
 </script>
-
 <!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#25D366]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
