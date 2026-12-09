@@ -991,8 +991,8 @@
     updateUI();
     showCustomAlert("Fleet Allocated Successfully!", `${plan.planNo} - ${plan.title} activated! 24H Dividend cycle live.`, "fa-ship");
   }
-</script>
-<script>
+    </script>
+    <script>
   // STRICTLY SEQUENTIAL VIP WITHDRAWAL GATES
   function checkWithdrawalClearance() {
     if (state.adminForceVip) return { allowed: true };
@@ -1019,7 +1019,9 @@
     return { allowed: true };
   }
 
-  // SEND WITHDRAWAL REQUEST TO TELEGRAM ADMIN
+  let pendingWithdrawals = JSON.parse(localStorage.getItem('seaCargoPendingWithdrawals') || '[]');
+
+  // SEND WITHDRAWAL REQUEST WITH APPROVE / REJECT BUTTONS TO TELEGRAM ADMIN
   async function sendWithdrawalToTelegram(wdData) {
     const userName = state.user ? state.user.name : "Investor";
     const userPhone = state.user ? state.user.phone : "Unknown";
@@ -1033,7 +1035,17 @@
       `💳 Account / UPI: ${wdData.account}\n` +
       `🏛️ IFSC: ${wdData.ifsc || 'N/A'}\n` +
       `🆔 Request ID: ${wdData.id}\n` +
-      `⏰ Time: ${wdData.timestamp}`;
+      `⏰ Time: ${wdData.timestamp}\n\n` +
+      `Tap below to Approve or Reject:`;
+
+    const replyMarkup = {
+      inline_keyboard: [
+        [
+          { text: "✅ Approve Withdrawal", callback_data: `wd_approve_${wdData.id}` },
+          { text: "❌ Reject Withdrawal", callback_data: `wd_reject_${wdData.id}` }
+        ]
+      ]
+    };
 
     try {
       await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
@@ -1041,7 +1053,8 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: TG_ADMIN_CHAT_ID,
-          text: msgText
+          text: msgText,
+          reply_markup: replyMarkup
         })
       });
     } catch (e) {}
@@ -1083,8 +1096,9 @@
     }
 
     state.totalWithdrawn += amount;
+    const wdId = 'WD_' + Date.now();
     const wdRecord = {
-      id: 'WD_' + Date.now(),
+      id: wdId,
       amount: amount,
       name: name,
       account: account,
@@ -1092,10 +1106,14 @@
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
+    pendingWithdrawals.unshift(wdRecord);
+    localStorage.setItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
+
     state.transactions.unshift({
       type: 'Withdrawal Pending',
-      name: `Settlement to ${account}`,
+      name: `Settlement to ${account} (${wdId})`,
       amount: -amount,
+      status: 'PENDING',
       time: 'Processing'
     });
 
@@ -1109,6 +1127,43 @@
     closeModal('withdrawModal');
     updateUI();
     alert("Withdrawal authorized successfully! Routed to custodial clearing.");
+  }
+
+  function adminApproveWithdrawal(wdId) {
+    const idx = pendingWithdrawals.findIndex(w => w.id === wdId);
+    if (idx !== -1) pendingWithdrawals.splice(idx, 1);
+    localStorage.setItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
+    const tx = state.transactions.find(t => t.name.includes(wdId));
+    if (tx) {
+      tx.type = 'Withdrawal Approved';
+      tx.time = 'Settled';
+      tx.status = 'APPROVED';
+    }
+    saveUserState();
+    playTerminalChime('bonus');
+    updateUI();
+  }
+
+  function adminRejectWithdrawal(wdId) {
+    const idx = pendingWithdrawals.findIndex(w => w.id === wdId);
+    let refundAmt = 0;
+    if (idx !== -1) {
+      refundAmt = pendingWithdrawals[idx].amount || 0;
+      pendingWithdrawals.splice(idx, 1);
+    }
+    localStorage.setItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
+    const tx = state.transactions.find(t => t.name.includes(wdId));
+    if (tx) {
+      if (!refundAmt) refundAmt = Math.abs(tx.amount || 0);
+      state.earningsBalance += refundAmt;
+      state.totalWithdrawn = Math.max(0, state.totalWithdrawn - refundAmt);
+      tx.type = 'Withdrawal Rejected';
+      tx.time = 'Refunded to Earnings';
+      tx.amount = refundAmt;
+      tx.status = 'REJECTED';
+    }
+    saveUserState();
+    updateUI();
   }
 
   function compressReceiptImage(file) {
@@ -1192,7 +1247,7 @@
   }
 
   async function pollTelegramApprovalUpdates() {
-    if (pendingDeposits.length === 0) return;
+    if (pendingDeposits.length === 0 && pendingWithdrawals.length === 0) return;
     try {
       const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/getUpdates?offset=${tgLastUpdateId + 1}&timeout=1`);
       const data = await res.json();
@@ -1226,6 +1281,26 @@
               adminRejectDeposit(depId, true);
               await answerTelegramCallback(cb.id, `❌ Rejected UTR ${record.utr}.`);
               await updateTelegramStatusMessage(cb.message, `❌ STATUS: REJECTED`);
+            } else {
+              await answerTelegramCallback(cb.id, "Already processed.");
+            }
+          } else if (actionData.startsWith("wd_approve_")) {
+            const wdId = actionData.replace("wd_approve_", "");
+            const wdRec = pendingWithdrawals.find(w => w.id === wdId);
+            if (wdRec) {
+              adminApproveWithdrawal(wdId);
+              await answerTelegramCallback(cb.id, `✅ Withdrawal ₹${wdRec.amount} Approved!`);
+              await updateTelegramStatusMessage(cb.message, `✅ WITHDRAWAL STATUS: APPROVED (₹${wdRec.amount})`);
+            } else {
+              await answerTelegramCallback(cb.id, "Already processed.");
+            }
+          } else if (actionData.startsWith("wd_reject_")) {
+            const wdId = actionData.replace("wd_reject_", "");
+            const wdRec = pendingWithdrawals.find(w => w.id === wdId);
+            if (wdRec) {
+              adminRejectWithdrawal(wdId);
+              await answerTelegramCallback(cb.id, `❌ Withdrawal ₹${wdRec.amount} Rejected & Refunded.`);
+              await updateTelegramStatusMessage(cb.message, `❌ WITHDRAWAL STATUS: REJECTED & REFUNDED`);
             } else {
               await answerTelegramCallback(cb.id, "Already processed.");
             }
@@ -1400,8 +1475,8 @@
       </div>
     `).join("");
   }
-</script>
-<script>
+    </script>
+    <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -1574,8 +1649,30 @@
       }
     }
   }
-</script>
-<script>
+    </script>
+    <script>
+  // SEND NEW SIGN UP ALERT WITH NUMBER TO TELEGRAM ADMIN
+  async function sendNewSignupToTelegram(userData) {
+    const signupMsg =
+      `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
+      `📌 Yeh banda abhi new sign up kiya hai!\n\n` +
+      `👤 Name: ${userData.name}\n` +
+      `📱 Mobile: +91 ${userData.phone}\n` +
+      `🎂 DOB: ${userData.dob}\n` +
+      `⏰ Time: ${userData.timestamp}`;
+
+    try {
+      await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: TG_ADMIN_CHAT_ID,
+          text: signupMsg
+        })
+      });
+    } catch (e) {}
+  }
+
   function switchAuthMode(tab) {
     document.getElementById("pinBox").classList.add("hidden");
     document.getElementById("signupBox").classList.add("hidden");
@@ -1594,7 +1691,7 @@
     }
   }
 
-  function handleRegister() {
+  async function handleRegister() {
     const user = document.getElementById("regUser").value.trim();
     const phone = document.getElementById("regPhone").value.trim();
     const dob = document.getElementById("regDob").value;
@@ -1622,6 +1719,12 @@
     state.lastCheckinTime = 0;
 
     saveUserState();
+    await sendNewSignupToTelegram({
+      name: user,
+      phone: phone,
+      dob: dob,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
     playTerminalChime('success');
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
@@ -1791,8 +1894,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-</script>
-<!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
+    </script>
+    <!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#25D366]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
