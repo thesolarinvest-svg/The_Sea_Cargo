@@ -641,6 +641,18 @@
       <input id="depAmount" type="number" placeholder="Enter amount (min ₹350)" value="350" class="w-full mt-1 bg-[#030712] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold outline-none focus:border-[#ff7b00]">
     </div>
 
+    <!-- Rotating Barcode & UPI ID Copy Box -->
+    <div class="bg-[#030712] border border-orange-500/30 rounded-2xl p-3 text-center space-y-2">
+      <div class="flex justify-between items-center text-[10px] text-gray-400 px-1">
+        <span>Active UPI (1-Min Rotate)</span>
+        <span id="activeUpiLabel" class="font-mono font-bold text-[#ffd000]">thesolarinvest1@ybl</span>
+      </div>
+      <img id="activeQrImage" src="" alt="UPI Barcode QR" class="w-36 h-36 mx-auto rounded-xl bg-white p-1.5 object-contain border border-white/10">
+      <button type="button" onclick="copyActiveUpiId()" class="w-full bg-[#0b1326] border border-[#ffd000]/40 hover:border-[#ffd000] text-[#ffd000] font-black py-2 rounded-xl text-[11px] active:scale-95 transition">
+        <i class="fa-solid fa-copy mr-1"></i> Copy Active UPI ID (If Tap Blocked)
+      </button>
+    </div>
+
     <div>
       <p class="text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-2">Tap to Pay via Instant App</p>
       <div class="grid grid-cols-2 gap-2.5">
@@ -810,15 +822,35 @@
   let pendingDeposits = JSON.parse(localStorage.getItem('seaCargoPendingDeposits') || '[]');
 
   // 3 ROTATING UPI GATEWAY POOL (AUTO-SWITCHES EVERY 1 MINUTE)
+  // Replace BARCODE_URL_1, BARCODE_URL_2, BARCODE_URL_3 with your hosted image URLs for the 3 uploaded barcodes
   const UPI_GATEWAY_POOL = [
-    { vpa: "thesolarinvest1@ybl", name: "THE SOLAR INVEST" },
-    { vpa: "Ankushtraders@airtel", name: "ANKUSH TRADERS" },
-    { vpa: "Ankush.seacargo@fam", name: "THE SEA CARGO" }
+    { vpa: "thesolarinvest1@ybl", name: "THE SOLAR INVEST", qrUrl: "BARCODE_URL_1" },
+    { vpa: "Ankushtraders@airtel", name: "ANKUSH TRADERS", qrUrl: "BARCODE_URL_2" },
+    { vpa: "Ankush.seacargo@fam", name: "THE SEA CARGO", qrUrl: "BARCODE_URL_3" }
   ];
 
   function getActiveUpiGateway() {
     const minuteIndex = Math.floor(Date.now() / 60000) % UPI_GATEWAY_POOL.length;
     return UPI_GATEWAY_POOL[minuteIndex];
+  }
+
+  function syncActiveGatewayUi() {
+    const activeGateway = getActiveUpiGateway();
+    const upiEl = document.getElementById("activeUpiLabel");
+    const qrEl = document.getElementById("activeQrImage");
+    if (upiEl) upiEl.innerText = activeGateway.vpa;
+    if (qrEl && activeGateway.qrUrl && !activeGateway.qrUrl.startsWith("BARCODE_URL_")) {
+      qrEl.src = activeGateway.qrUrl;
+    }
+  }
+
+  function copyActiveUpiId() {
+    const activeGateway = getActiveUpiGateway();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(activeGateway.vpa).catch(() => {});
+    }
+    playTerminalChime('success');
+    alert(`UPI ID copied: ${activeGateway.vpa}\nAgar tap karne par error aaye toh UPI app ke Send to UPI ID mein Paste karke payment karein.`);
   }
 
   // 9 MARITIME PLANS
@@ -897,19 +929,33 @@
   }
 
   function launchUpi(app) {
+    syncActiveGatewayUi();
     const amtInput = document.getElementById("depAmount");
-    const amount = (amtInput && amtInput.value) ? parseFloat(amtInput.value).toFixed(2) : "350.00";
+    const rawAmt = (amtInput && amtInput.value) ? parseFloat(amtInput.value) : 350;
+    const amount = (!isNaN(rawAmt) && rawAmt > 0) ? rawAmt.toFixed(2) : "350.00";
     const activeGateway = getActiveUpiGateway();
     const vpa = activeGateway.vpa;
     const registeredName = encodeURIComponent(activeGateway.name);
-    const upiParams = `pa=${vpa}&pn=${registeredName}&am=${amount}&cu=INR`;
-    let appUrl = `upi://pay?${upiParams}`;
-    if (app === 'phonepe') appUrl = `phonepe://pay?${upiParams}`;
-    if (app === 'paytm') appUrl = `paytmmp://pay?${upiParams}`;
-    if (app === 'gpay') appUrl = `tez://upi/pay?${upiParams}`;
-    if (app === 'bhim') appUrl = `bhim://pay?${upiParams}`;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(vpa).catch(() => {});
+    }
+
+    const cleanParams = `pa=${encodeURIComponent(vpa)}&pn=${registeredName}&am=${amount}&cu=INR`;
+    const genericUpiUrl = `upi://pay?${cleanParams}`;
+    let appUrl = genericUpiUrl;
+    if (app === 'phonepe') appUrl = `phonepe://pay?${cleanParams}`;
+    if (app === 'paytm') appUrl = `paytmmp://pay?${cleanParams}`;
+    if (app === 'gpay') appUrl = `tez://upi/pay?${cleanParams}`;
+    if (app === 'bhim') appUrl = `bhim://pay?${cleanParams}`;
     window.location.href = appUrl;
-    setTimeout(() => { window.location.href = `upi://pay?${upiParams}`; }, 700);
+    if (app !== 'any') {
+      setTimeout(() => {
+        if (!document.hidden) {
+          window.location.href = genericUpiUrl;
+        }
+      }, 650);
+    }
   }
 
   function handleSlipSelection(input) {
@@ -991,8 +1037,8 @@
     updateUI();
     showCustomAlert("Fleet Allocated Successfully!", `${plan.planNo} - ${plan.title} activated! 24H Dividend cycle live.`, "fa-ship");
   }
-    </script>
-    <script>
+</script>
+<script>
   // STRICTLY SEQUENTIAL VIP WITHDRAWAL GATES
   function checkWithdrawalClearance() {
     if (state.adminForceVip) return { allowed: true };
@@ -1475,8 +1521,8 @@
       </div>
     `).join("");
   }
-    </script>
-    <script>
+</script>
+<script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -1649,8 +1695,8 @@
       }
     }
   }
-    </script>
-    <script>
+</script>
+<script>
   // SEND NEW SIGN UP ALERT WITH NUMBER TO TELEGRAM ADMIN
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
@@ -1867,7 +1913,11 @@
     }
   }
 
-  function openModal(id) { const el = document.getElementById(id); if (el) el.classList.remove("hidden"); }
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove("hidden");
+    if (id === 'rechargeModal') syncActiveGatewayUi();
+  }
   function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }
 
   function checkLastUser() {
@@ -1889,13 +1939,15 @@
 
   window.addEventListener("DOMContentLoaded", () => {
     checkLastUser();
+    syncActiveGatewayUi();
     updateLiveWithdrawals();
+    setInterval(syncActiveGatewayUi, 1000);
     setInterval(updateLiveWithdrawals, 2500);
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-    </script>
-    <!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
+</script>
+<!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#25D366]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
