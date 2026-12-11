@@ -641,12 +641,8 @@
       <input id="depAmount" type="number" placeholder="Enter amount (min ₹350)" value="350" class="w-full mt-1 bg-[#030712] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold outline-none focus:border-[#ff7b00]">
     </div>
 
-    <!-- Rotating Barcode & UPI ID Copy Box -->
+    <!-- Clean Barcode & UPI ID Copy Box (No Header Text Above Barcode) -->
     <div class="bg-[#030712] border border-orange-500/30 rounded-2xl p-3 text-center space-y-2">
-      <div class="flex justify-between items-center text-[10px] text-gray-400 px-1">
-        <span>Active UPI (1-Min Rotate)</span>
-        <span id="activeUpiLabel" class="font-mono font-bold text-[#ffd000]">thesolarinvest1@ybl</span>
-      </div>
       <img id="activeQrImage" src="" alt="UPI Barcode QR" onerror="this.classList.add('hidden'); this.removeAttribute('src');" class="hidden w-36 h-36 mx-auto rounded-xl bg-white p-1.5 object-contain border border-white/10">
       <button type="button" onclick="copyActiveUpiId()" class="w-full bg-[#0b1326] border border-[#ffd000]/40 hover:border-[#ffd000] text-[#ffd000] font-black py-2 rounded-xl text-[11px] active:scale-95 transition">
         <i class="fa-solid fa-copy mr-1"></i> Copy Active UPI ID (If Tap Blocked)
@@ -847,9 +843,7 @@
 
   function syncActiveGatewayUi() {
     const activeGateway = getActiveUpiGateway();
-    const upiEl = document.getElementById("activeUpiLabel");
     const qrEl = document.getElementById("activeQrImage");
-    if (upiEl) upiEl.innerText = activeGateway.vpa;
     if (qrEl) {
       const hasValidUrl = activeGateway.qrUrl && /^https?:\/\//i.test(activeGateway.qrUrl);
       if (hasValidUrl) {
@@ -1541,8 +1535,8 @@
       </div>
     `).join("");
   }
-            </script>
-            <script>
+          </script>
+          <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -1715,8 +1709,8 @@
       }
     }
   }
-            </script>
-            <script>
+          </script>
+          <script>
   // SEND NEW SIGN UP ALERT WITH NUMBER TO TELEGRAM ADMIN
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
@@ -1966,8 +1960,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-            </script>
-            <!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
+          </script>
+          <!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#25D366]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
