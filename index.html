@@ -641,7 +641,7 @@
       <input id="depAmount" type="number" placeholder="Enter amount (min ₹350)" value="350" class="w-full mt-1 bg-[#030712] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold outline-none focus:border-[#ff7b00]">
     </div>
 
-    <!-- Clean Barcode & UPI ID Copy Box (No Header Text Above Barcode) -->
+    <!-- Clean Barcode & UPI ID Copy Box (Rotates on Tap) -->
     <div class="bg-[#030712] border border-orange-500/30 rounded-2xl p-3 text-center space-y-2">
       <img id="activeQrImage" src="" alt="UPI Barcode QR" onerror="this.classList.add('hidden'); this.removeAttribute('src');" class="hidden w-36 h-36 mx-auto rounded-xl bg-white p-1.5 object-contain border border-white/10">
       <button type="button" onclick="copyActiveUpiId()" class="w-full bg-[#0b1326] border border-[#ffd000]/40 hover:border-[#ffd000] text-[#ffd000] font-black py-2 rounded-xl text-[11px] active:scale-95 transition">
@@ -817,7 +817,7 @@
   let usedUtrDatabase = JSON.parse(localStorage.getItem('seaCargoUsedUtrs') || '[]');
   let pendingDeposits = JSON.parse(localStorage.getItem('seaCargoPendingDeposits') || '[]');
 
-  // 3 ROTATING UPI GATEWAY POOL (AUTO-SWITCHES EVERY 1 MINUTE)
+  // 3 ROTATING UPI GATEWAY POOL (ROTATES ON EVERY TAP, NOT ON A TIMER)
   const UPI_GATEWAY_POOL = [
     {
       vpa: "thesolarinvest1@ybl",
@@ -836,9 +836,17 @@
     }
   ];
 
+  let upiTapCursor = Number(localStorage.getItem('seaCargoUpiTapCursor') || 0) % UPI_GATEWAY_POOL.length;
+
   function getActiveUpiGateway() {
-    const minuteIndex = Math.floor(Date.now() / 60000) % UPI_GATEWAY_POOL.length;
-    return UPI_GATEWAY_POOL[minuteIndex];
+    return UPI_GATEWAY_POOL[upiTapCursor % UPI_GATEWAY_POOL.length];
+  }
+
+  function advanceUpiGatewayOnTap() {
+    upiTapCursor = (upiTapCursor + 1) % UPI_GATEWAY_POOL.length;
+    localStorage.setItem('seaCargoUpiTapCursor', String(upiTapCursor));
+    syncActiveGatewayUi();
+    return getActiveUpiGateway();
   }
 
   function syncActiveGatewayUi() {
@@ -943,33 +951,19 @@
   }
 
   function launchUpi(app) {
-    syncActiveGatewayUi();
+    // Rotate to the next UPI ID + barcode on every tap
+    const activeGateway = advanceUpiGatewayOnTap();
     const amtInput = document.getElementById("depAmount");
     const rawAmt = (amtInput && amtInput.value) ? parseFloat(amtInput.value) : 350;
     const amount = (!isNaN(rawAmt) && rawAmt > 0) ? rawAmt.toFixed(2) : "350.00";
-    const activeGateway = getActiveUpiGateway();
     const vpa = activeGateway.vpa;
-    const registeredName = encodeURIComponent(activeGateway.name);
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(vpa).catch(() => {});
     }
 
-    const cleanParams = `pa=${encodeURIComponent(vpa)}&pn=${registeredName}&am=${amount}&cu=INR`;
-    const genericUpiUrl = `upi://pay?${cleanParams}`;
-    let appUrl = genericUpiUrl;
-    if (app === 'phonepe') appUrl = `phonepe://pay?${cleanParams}`;
-    if (app === 'paytm') appUrl = `paytmmp://pay?${cleanParams}`;
-    if (app === 'gpay') appUrl = `tez://upi/pay?${cleanParams}`;
-    if (app === 'bhim') appUrl = `bhim://pay?${cleanParams}`;
-    window.location.href = appUrl;
-    if (app !== 'any') {
-      setTimeout(() => {
-        if (!document.hidden) {
-          window.location.href = genericUpiUrl;
-        }
-      }, 650);
-    }
+    const cleanUpiUrl = `upi://pay?pa=${encodeURIComponent(vpa)}&am=${amount}&cu=INR`;
+    window.location.href = cleanUpiUrl;
   }
 
   function handleSlipSelection(input) {
@@ -1535,8 +1529,8 @@
       </div>
     `).join("");
   }
-          </script>
-          <script>
+      </script>
+      <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -1709,8 +1703,8 @@
       }
     }
   }
-          </script>
-          <script>
+      </script>
+      <script>
   // SEND NEW SIGN UP ALERT WITH NUMBER TO TELEGRAM ADMIN
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
@@ -1955,13 +1949,12 @@
     checkLastUser();
     syncActiveGatewayUi();
     updateLiveWithdrawals();
-    setInterval(syncActiveGatewayUi, 1000);
     setInterval(updateLiveWithdrawals, 2500);
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-          </script>
-          <!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
+      </script>
+      <!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#25D366]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
