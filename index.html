@@ -566,19 +566,19 @@
         <button onclick="handleLogout()" class="text-xs text-red-400 font-bold bg-red-500/10 border border-red-500/20 px-3 py-1.5 rounded-xl active:scale-95">Logout</button>
       </div>
 
-      <!-- 24 Hours Support Card -->
-      <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/15 flex justify-between items-center">
+      <!-- 24 Hours Customer Support Card -->
+      <div class="bg-[#080d1a] p-4 rounded-2xl border border-orange-500/25 flex justify-between items-center">
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-[#25D366]/20 border border-[#25D366]/40 flex items-center justify-center text-[#25D366] text-xl">
-            <i class="fa-brands fa-whatsapp"></i>
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffd000]/20 to-[#ff7b00]/20 border border-[#ffd000]/40 flex items-center justify-center text-[#ffd000] text-xl">
+            <i class="fa-solid fa-headset"></i>
           </div>
           <div>
-            <h4 class="text-xs font-black text-white uppercase tracking-wider">24 Hours Support</h4>
+            <h4 class="text-xs font-black text-white uppercase tracking-wider">24 Hours Customer Support</h4>
             <p class="text-[10px] text-gray-400 font-mono mt-0.5">+91 96828-14718</p>
           </div>
         </div>
-        <a href="https://wa.me/919682814718?text=Hello%20The%20Sea%20Cargo%20Support" target="_blank" class="bg-[#25D366] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
-          Chat Now
+        <a href="https://wa.me/919682814718?text=Hello%20The%20Sea%20Cargo%20Support" target="_blank" class="bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
+          Support Desk
         </a>
       </div>
 
@@ -628,65 +628,96 @@
     <div class="p-3.5 z-20 bg-gradient-to-t from-black/90 to-transparent text-center"><button onclick="closeStory()" class="w-full bg-gradient-to-r from-[#ff7b00] to-[#ffd000] text-black font-black py-2.5 rounded-xl text-xs uppercase tracking-wider active:scale-95 transition shadow-lg">Done Reading</button></div>
   </div>
 </div>
-<!-- RECHARGE / DEPOSIT MODAL -->
+<!-- SECURE PAYMENT / DEPOSIT MODAL -->
 <div id="rechargeModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-  <div class="bg-[#080d1a] border border-orange-500/30 rounded-3xl p-5 w-full max-w-sm space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+  <div class="bg-[#080d1a] border-2 border-orange-500/40 rounded-3xl p-5 w-full max-w-sm space-y-4 max-h-[90vh] overflow-y-auto shadow-[0_0_40px_rgba(255,123,0,0.2)]">
     <div class="flex justify-between items-center border-b border-white/10 pb-3">
-      <h3 class="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-wallet text-[#ff7b00]"></i> DIRECT UPI GATEWAY</h3>
-      <button onclick="closeModal('rechargeModal')" class="text-gray-400 hover:text-white text-sm">✕</button>
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ffd000]/20 to-[#ff7b00]/20 border border-[#ff7b00]/50 flex items-center justify-center text-[#ff7b00]">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-black text-white uppercase tracking-wider">SECURE <span class="text-[#ff7b00]">PAYMENT</span></h3>
+          <p class="text-[10px] text-gray-300">Your payment is safe and secure with UPI</p>
+        </div>
+      </div>
+      <button onclick="closeModal('rechargeModal')" class="text-gray-400 hover:text-white text-sm w-7 h-7 rounded-full bg-white/5 flex items-center justify-center">✕</button>
     </div>
 
     <div>
-      <label class="text-[10px] uppercase font-bold text-gray-400">Deposit Amount (₹)</label>
-      <input id="depAmount" type="number" placeholder="Enter amount (min ₹350)" value="350" class="w-full mt-1 bg-[#030712] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white font-bold outline-none focus:border-[#ff7b00]">
+      <label class="text-[10px] uppercase font-bold text-gray-400 flex items-center gap-1.5">
+        <span class="w-4 h-4 rounded-full bg-[#ff7b00] text-black text-[9px] font-black inline-flex items-center justify-center">₹</span>
+        DEPOSIT AMOUNT (₹)
+      </label>
+      <input id="depAmount" type="number" placeholder="Enter amount (min ₹350)" value="350" class="w-full mt-1.5 bg-[#030712] border border-white/15 rounded-xl px-3.5 py-2.5 text-base text-white font-black outline-none focus:border-[#ff7b00]">
     </div>
 
-    <!-- Clean Barcode & UPI ID Copy Box (Rotates on Tap) -->
-    <div class="bg-[#030712] border border-orange-500/30 rounded-2xl p-3 text-center space-y-2">
-      <img id="activeQrImage" src="" alt="UPI Barcode QR" onerror="this.classList.add('hidden'); this.removeAttribute('src');" class="hidden w-36 h-36 mx-auto rounded-xl bg-white p-1.5 object-contain border border-white/10">
-      <button type="button" onclick="copyActiveUpiId()" class="w-full bg-[#0b1326] border border-[#ffd000]/40 hover:border-[#ffd000] text-[#ffd000] font-black py-2 rounded-xl text-[11px] active:scale-95 transition">
-        <i class="fa-solid fa-copy mr-1"></i> Copy Active UPI ID (If Tap Blocked)
+    <!-- Clean Barcode QR + Tap-to-Rotate & Auto-Copy -->
+    <div class="bg-[#030712] border border-orange-500/35 rounded-2xl p-3.5 text-center space-y-3 shadow-inner">
+      <div onclick="advanceUpiGatewayOnTap(true)" class="cursor-pointer inline-block rounded-2xl p-2 bg-gradient-to-b from-orange-500/20 to-transparent border border-[#ff7b00]/50 shadow-[0_0_25px_rgba(255,123,0,0.25)]">
+        <img id="activeQrImage" src="" alt="UPI Barcode QR" onerror="this.classList.add('hidden'); this.removeAttribute('src');" class="hidden w-40 h-40 mx-auto rounded-xl bg-white p-1.5 object-contain">
+      </div>
+      <button type="button" onclick="copyActiveUpiId()" class="w-full bg-gradient-to-r from-[#12192c] to-[#0a1020] border border-[#ff7b00]/60 hover:border-[#ffd000] text-white font-black py-2.5 rounded-xl text-xs active:scale-95 transition shadow-md flex items-center justify-center gap-2">
+        <i class="fa-regular fa-copy text-[#ff7b00]"></i>
+        <span>Copy Active UPI ID (If Tap Blocked)</span>
       </button>
     </div>
 
-    <div>
-      <p class="text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-2">Tap to Pay via Instant App</p>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button onclick="launchUpi('phonepe')" class="bg-gradient-to-br from-[#5f259f]/30 to-[#3b126b]/40 border border-[#8a42e0]/50 p-3 rounded-2xl flex items-center gap-3 active:scale-95 transition shadow-lg">
-          <div class="w-10 h-10 rounded-xl bg-[#5f259f] flex items-center justify-center text-white text-lg font-black shadow-md">पे</div>
-          <div class="text-left"><p class="text-xs font-black text-white">PhonePe</p><span class="text-[9px] text-[#00f589] font-bold">Instant</span></div>
-        </button>
-        <button onclick="launchUpi('gpay')" class="bg-gradient-to-br from-[#ffffff]/10 to-[#ffffff]/5 border border-white/20 p-3 rounded-2xl flex items-center gap-3 active:scale-95 transition shadow-lg">
-          <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow-md font-bold text-xs"><span class="text-blue-500">G</span><span class="text-red-500">P</span><span class="text-yellow-500">a</span><span class="text-green-500">y</span></div>
-          <div class="text-left"><p class="text-xs font-black text-white">Google Pay</p><span class="text-[9px] text-[#00f589] font-bold">Instant</span></div>
-        </button>
-        <button onclick="launchUpi('paytm')" class="bg-gradient-to-br from-[#002e6e]/40 to-[#001738]/50 border border-[#00baf2]/50 p-3 rounded-2xl flex items-center gap-3 active:scale-95 transition shadow-lg">
-          <div class="w-10 h-10 rounded-xl bg-[#002e6e] flex items-center justify-center text-[#00baf2] text-xs font-black shadow-md">Paytm</div>
-          <div class="text-left"><p class="text-xs font-black text-white">Paytm</p><span class="text-[9px] text-[#00f589] font-bold">Instant</span></div>
-        </button>
-        <button onclick="launchUpi('bhim')" class="bg-gradient-to-br from-orange-500/10 to-green-500/10 border border-white/15 p-3 rounded-2xl flex items-center gap-3 active:scale-95 transition shadow-lg">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#008744] to-[#ff7b00] flex items-center justify-center text-black text-xs font-black shadow-md">BHIM</div>
-          <div class="text-left"><p class="text-xs font-black text-white">BHIM UPI</p><span class="text-[9px] text-[#00f589] font-bold">Instant</span></div>
-        </button>
+    <!-- Supported UPI Payment Apps (Logos Only - Direct App Launch Removed) -->
+    <div class="bg-[#040916] border border-white/10 rounded-2xl p-3.5 space-y-3">
+      <div class="flex items-center justify-center gap-2">
+        <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#ff7b00]/50"></span>
+        <p class="text-[10px] uppercase font-black text-white tracking-wider flex items-center gap-1.5">
+          <i class="fa-solid fa-grid-2 text-[#ff7b00]"></i> SUPPORTED UPI PAYMENT APPS
+        </p>
+        <span class="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#ff7b00]/50"></span>
       </div>
 
-      <button onclick="launchUpi('any')" class="w-full mt-2.5 bg-[#030712] border border-white/10 hover:border-orange-500/40 p-2.5 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition text-xs font-bold text-gray-300">
-        <i class="fa-solid fa-mobile-screen-button text-[#ff7b00]"></i>
+      <div class="grid grid-cols-4 gap-2 text-center select-none">
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-11 h-11 rounded-xl bg-[#5f259f] flex items-center justify-center text-white text-lg font-black shadow-md">पे</div>
+          <span class="text-[10px] font-bold text-gray-200">PhonePe</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-md font-extrabold text-sm"><span class="text-blue-500">G</span><span class="text-red-500">P</span><span class="text-yellow-500">a</span><span class="text-green-500">y</span></div>
+          <span class="text-[10px] font-bold text-gray-200">Google Pay</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center text-[#002e6e] text-[11px] font-black shadow-md">paytm</div>
+          <span class="text-[10px] font-bold text-gray-200">Paytm</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-11 h-11 rounded-xl bg-white flex items-center justify-center text-[#0f4c81] text-[10px] font-black shadow-md">BHIM</div>
+          <span class="text-[10px] font-bold text-gray-200">BHIM UPI</span>
+        </div>
+      </div>
+
+      <!-- Large 21px Bold White QR Instruction in Glowing Orange Rounded Box -->
+      <div class="bg-gradient-to-r from-[#ff6b00]/25 via-[#ff8800]/20 to-[#ff6b00]/25 border-2 border-[#ff7b00] rounded-2xl p-3.5 shadow-[0_0_24px_rgba(255,123,0,0.4)] flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-[#ffd000] text-black font-black flex items-center justify-center shrink-0 text-sm">!</div>
+        <p class="text-[21px] leading-snug font-extrabold text-white">
+          Scan the QR code using any supported UPI application to complete your payment.
+        </p>
+      </div>
+
+      <div class="w-full bg-[#030712] border border-white/15 p-2.5 rounded-xl flex items-center justify-center gap-2 text-xs font-bold text-gray-200">
+        <i class="fa-solid fa-credit-card text-[#ff7b00]"></i>
         <span>Pay via Other UPI Apps (CRED, Amazon Pay, Any Bank)</span>
-      </button>
+      </div>
     </div>
 
-    <div class="space-y-3 pt-2 border-t border-white/10">
-      <div><label class="text-[10px] uppercase font-bold text-gray-400">12-Digit Bank UTR / Reference No.</label><input id="depUtr" type="text" maxlength="12" placeholder="e.g. 4328XXXXXXXX" class="w-full mt-1 bg-[#030712] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-[#ff7b00]"></div>
+    <div class="space-y-3 pt-1 border-t border-white/10">
+      <div><label class="text-[10px] uppercase font-bold text-gray-400">12-Digit Bank UTR / Reference No.</label><input id="depUtr" type="text" maxlength="12" placeholder="e.g. 4328XXXXXXXX" class="w-full mt-1 bg-[#030712] border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none focus:border-[#ff7b00]"></div>
       <div>
         <label class="text-[10px] uppercase font-bold text-gray-400 block mb-1">Attach Payment Screenshot / Receipt</label>
-        <label class="flex flex-col items-center justify-center border border-dashed border-white/20 rounded-xl p-3 cursor-pointer bg-[#030712] hover:border-orange-500/50 transition">
-          <i class="fa-solid fa-cloud-arrow-up text-orange-400 text-lg mb-1"></i>
-          <span id="slipFileName" class="text-[10px] text-gray-300 font-medium">Click to select screenshot image</span>
+        <label class="flex flex-col items-center justify-center border border-dashed border-white/25 rounded-xl p-3.5 cursor-pointer bg-[#030712] hover:border-orange-500/60 transition">
+          <i class="fa-solid fa-cloud-arrow-up text-orange-400 text-xl mb-1"></i>
+          <span id="slipFileName" class="text-[11px] text-gray-200 font-bold">Click to select screenshot image</span>
+          <span class="text-[9px] text-gray-400 mt-0.5">(JPG, PNG, up to 5MB)</span>
           <input type="file" id="depSlipInput" accept="image/*" class="hidden" onchange="handleSlipSelection(this)">
         </label>
       </div>
-      <button id="submitDepositBtn" onclick="submitDeposit()" class="w-full bg-gradient-to-r from-[#ff6b00] to-[#ffd000] text-black font-black py-3 rounded-xl text-xs active:scale-95 transition uppercase tracking-wider shadow-lg">Submit Deposit Receipt</button>
+      <button id="submitDepositBtn" onclick="submitDeposit()" class="w-full bg-gradient-to-r from-[#ff6b00] to-[#ffd000] text-black font-black py-3 rounded-xl text-xs active:scale-95 transition uppercase tracking-wider shadow-lg">Submit Payment Receipt</button>
     </div>
   </div>
 </div>
@@ -740,9 +771,9 @@
     <p id="alertDesc" class="text-gray-300 text-xs leading-relaxed">Message description...</p>
     
     <div id="depositTimerBox" class="hidden bg-[#030712] border border-orange-500/40 rounded-2xl p-3 space-y-1">
-      <span class="text-[9px] uppercase font-bold text-orange-400">Admin Verification Window</span>
+      <span class="text-[9px] uppercase font-bold text-orange-400">Payment Verification Window</span>
       <div id="countdownTimerText" class="text-xl font-black text-[#ffd000] font-mono">05:00</div>
-      <p class="text-[9px] text-gray-400">Funds will credit instantly once approved by Telegram Admin.</p>
+      <p class="text-[9px] text-gray-400">Funds will credit automatically once payment verification completes.</p>
     </div>
 
     <button onclick="closeModal('customAlertModal')" class="w-full bg-gradient-to-r from-[#ffd000] via-[#ff9800] to-[#ff6b00] text-black font-black py-3 rounded-xl text-xs active:scale-95 uppercase tracking-wider shadow-lg">
@@ -842,11 +873,15 @@
     return UPI_GATEWAY_POOL[upiTapCursor % UPI_GATEWAY_POOL.length];
   }
 
-  function advanceUpiGatewayOnTap() {
+  function advanceUpiGatewayOnTap(copyAfterRotate = false) {
     upiTapCursor = (upiTapCursor + 1) % UPI_GATEWAY_POOL.length;
     localStorage.setItem('seaCargoUpiTapCursor', String(upiTapCursor));
     syncActiveGatewayUi();
-    return getActiveUpiGateway();
+    const nextGw = getActiveUpiGateway();
+    if (copyAfterRotate && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(nextGw.vpa).catch(() => {});
+    }
+    return nextGw;
   }
 
   function syncActiveGatewayUi() {
@@ -872,7 +907,7 @@
       navigator.clipboard.writeText(activeGateway.vpa).catch(() => {});
     }
     playTerminalChime('success');
-    alert(`UPI ID copied: ${activeGateway.vpa}\nAgar tap karne par error aaye toh UPI app ke Send to UPI ID mein Paste karke payment karein.`);
+    alert(`UPI ID copied: ${activeGateway.vpa}\nApne UPI app mein Paste karke ya QR code scan karke payment complete karein.`);
   }
 
   // 9 MARITIME PLANS
@@ -948,22 +983,6 @@
         osc.start(now); osc.stop(now + 0.4);
       }
     } catch (e) {}
-  }
-
-  function launchUpi(app) {
-    // Rotate to the next UPI ID + barcode on every tap
-    const activeGateway = advanceUpiGatewayOnTap();
-    const amtInput = document.getElementById("depAmount");
-    const rawAmt = (amtInput && amtInput.value) ? parseFloat(amtInput.value) : 350;
-    const amount = (!isNaN(rawAmt) && rawAmt > 0) ? rawAmt.toFixed(2) : "350.00";
-    const vpa = activeGateway.vpa;
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(vpa).catch(() => {});
-    }
-
-    const cleanUpiUrl = `upi://pay?pa=${encodeURIComponent(vpa)}&am=${amount}&cu=INR`;
-    window.location.href = cleanUpiUrl;
   }
 
   function handleSlipSelection(input) {
@@ -1300,8 +1319,8 @@
     return await textRes.json();
   }
 
+  // Persistent Telegram polling so 1-4 hours later approvals/rejections are picked up whenever active
   async function pollTelegramApprovalUpdates() {
-    if (pendingDeposits.length === 0 && pendingWithdrawals.length === 0) return;
     try {
       const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/getUpdates?offset=${tgLastUpdateId + 1}&timeout=1`);
       const data = await res.json();
@@ -1326,7 +1345,7 @@
               await answerTelegramCallback(cb.id, `✅ Approved ₹${record.amount}! Recharge balance credited.`);
               await updateTelegramStatusMessage(cb.message, `✅ STATUS: APPROVED & CREDITED (₹${record.amount})`);
             } else {
-              await answerTelegramCallback(cb.id, "Already processed.");
+              await answerTelegramCallback(cb.id, "Already processed or session not active on this browser.");
             }
           } else if (actionData.startsWith("reject_")) {
             const depId = actionData.replace("reject_", "");
@@ -1336,7 +1355,7 @@
               await answerTelegramCallback(cb.id, `❌ Rejected UTR ${record.utr}.`);
               await updateTelegramStatusMessage(cb.message, `❌ STATUS: REJECTED`);
             } else {
-              await answerTelegramCallback(cb.id, "Already processed.");
+              await answerTelegramCallback(cb.id, "Already processed or session not active on this browser.");
             }
           } else if (actionData.startsWith("wd_approve_")) {
             const wdId = actionData.replace("wd_approve_", "");
@@ -1346,7 +1365,7 @@
               await answerTelegramCallback(cb.id, `✅ Withdrawal ₹${wdRec.amount} Approved!`);
               await updateTelegramStatusMessage(cb.message, `✅ WITHDRAWAL STATUS: APPROVED (₹${wdRec.amount})`);
             } else {
-              await answerTelegramCallback(cb.id, "Already processed.");
+              await answerTelegramCallback(cb.id, "Already processed or session not active on this browser.");
             }
           } else if (actionData.startsWith("wd_reject_")) {
             const wdId = actionData.replace("wd_reject_", "");
@@ -1356,7 +1375,7 @@
               await answerTelegramCallback(cb.id, `❌ Withdrawal ₹${wdRec.amount} Rejected & Refunded.`);
               await updateTelegramStatusMessage(cb.message, `❌ WITHDRAWAL STATUS: REJECTED & REFUNDED`);
             } else {
-              await answerTelegramCallback(cb.id, "Already processed.");
+              await answerTelegramCallback(cb.id, "Already processed or session not active on this browser.");
             }
           }
         }
@@ -1421,7 +1440,7 @@
 
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.innerText = "Sending to Admin Telegram...";
+      submitBtn.innerText = "Submitting Payment Receipt...";
     }
 
     const newRecord = {
@@ -1437,14 +1456,14 @@
     try {
       const tgRes = await sendDepositToTelegram(newRecord, fileObj);
       if (!tgRes || !tgRes.ok) {
-        throw new Error(tgRes && tgRes.description ? tgRes.description : "Telegram API error");
+        throw new Error(tgRes && tgRes.description ? tgRes.description : "Verification gateway error");
       }
     } catch (err) {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.innerText = "Submit Deposit Receipt";
+        submitBtn.innerText = "Submit Payment Receipt";
       }
-      alert("Telegram Error: " + err.message + "\n(Note: Agar India mein api.telegram.org ISP se blocked hai toh VPN on karke try karein)");
+      alert("Submission Error: " + err.message);
       return;
     }
 
@@ -1459,7 +1478,7 @@
       name: `UTR: ${utr} (${fileName})`,
       amount: amt,
       status: 'PENDING',
-      time: 'Awaiting Telegram Approval'
+      time: 'Under Verification'
     });
 
     utrInput.value = "";
@@ -1467,7 +1486,7 @@
     document.getElementById("slipFileName").innerText = "Click to select screenshot image";
     if (submitBtn) {
       submitBtn.disabled = false;
-      submitBtn.innerText = "Submit Deposit Receipt";
+      submitBtn.innerText = "Submit Payment Receipt";
     }
 
     saveUserState();
@@ -1475,7 +1494,13 @@
     closeModal('rechargeModal');
     updateUI();
     
-    showCustomAlert("Deposit Under Review", "Receipt transmitted to Admin Telegram securely. Recharge balance will credit automatically upon verification.", "fa-clock", true);
+    // Clean notice without mentioning Telegram, keeping the 5-minute countdown timer
+    showCustomAlert(
+      "Deposit Under Review",
+      "Your payment details have been submitted for verification. Funds will credit automatically once verified within the verification window.",
+      "fa-clock",
+      true
+    );
   }
 
   function adminApproveDeposit(id, silent = false) {
@@ -1499,7 +1524,7 @@
     if (idx === -1) return;
     const record = pendingDeposits[idx];
     const tx = state.transactions.find(t => t.name.includes(record.utr));
-    if (tx) { tx.type = 'Deposit Rejected'; tx.time = 'Rejected by Admin'; tx.amount = 0; tx.status = 'REJECTED'; }
+    if (tx) { tx.type = 'Deposit Rejected'; tx.time = 'Rejected'; tx.amount = 0; tx.status = 'REJECTED'; }
     pendingDeposits.splice(idx, 1);
     localStorage.setItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
     saveUserState();
@@ -1924,7 +1949,8 @@
   function openModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.remove("hidden");
-    if (id === 'rechargeModal') syncActiveGatewayUi();
+    // Rotate to the next UPI ID & barcode every time Deposit / Add Funds is tapped
+    if (id === 'rechargeModal') advanceUpiGatewayOnTap(true);
   }
   function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }
 
@@ -1954,18 +1980,18 @@
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
       </script>
-      <!-- REDESIGNED LUXURY 24 HOURS SUPPORT WHATSAPP WIDGET -->
+      <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
-  <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#25D366]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
+  <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
-      <span class="w-2 h-2 rounded-full bg-[#25D366] animate-ping"></span>
-      <p class="text-[10px] font-black text-[#25D366] uppercase tracking-wider font-luxury">24 Hours Support</p>
+      <span class="w-2 h-2 rounded-full bg-[#00f589] animate-ping"></span>
+      <p class="text-[10px] font-black text-[#ffd000] uppercase tracking-wider font-luxury">24 Hours Support</p>
     </div>
     <p class="text-[9px] text-gray-300 font-mono mt-0.5">Maritime Desk Online</p>
   </div>
-  <a href="https://wa.me/919682814718?text=Hello%20The%20Sea%20Cargo%20Support,%20I%20need%20assistance%20with%20my%20terminal%20account." target="_blank" class="relative group bg-gradient-to-br from-[#25D366] to-[#128C7E] text-black w-14 h-14 rounded-2xl flex items-center justify-center shadow-[0_8px_30px_rgba(37,211,102,0.5)] active:scale-95 transition">
-    <div class="absolute -top-1 -right-1 w-4 h-4 bg-yellow-400 rounded-full border-2 border-[#030712] flex items-center justify-center text-[8px] font-black">✓</div>
-    <i class="fa-brands fa-whatsapp text-3xl text-white drop-shadow-md"></i>
+  <a href="https://wa.me/919682814718?text=Hello%20The%20Sea%20Cargo%20Support,%20I%20need%20assistance%20with%20my%20terminal%20account." target="_blank" title="24 Hours Customer Support" class="relative group bg-gradient-to-br from-[#0e1528] to-[#070b16] border-2 border-[#ffd000] text-[#ffd000] w-14 h-14 rounded-full flex items-center justify-center shadow-[0_8px_30px_rgba(255,123,0,0.45)] active:scale-95 transition">
+    <div class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#00f589] text-black rounded-full border-2 border-[#030712] flex items-center justify-center text-[8px] font-black">✓</div>
+    <i class="fa-solid fa-headset text-2xl text-[#ffd000] drop-shadow-md"></i>
   </a>
 </div>
 
