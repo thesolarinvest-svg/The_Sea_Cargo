@@ -654,9 +654,9 @@
       <input id="depAmount" type="number" placeholder="Enter amount (min ₹350)" value="350" class="w-full mt-1.5 bg-[#030712] border border-white/15 rounded-xl px-3.5 py-2.5 text-base text-white font-black outline-none focus:border-[#ff7b00]">
     </div>
 
-    <!-- Clean Barcode QR + Tap-to-Rotate & 5-Min Auto-Rotate -->
+    <!-- Clean Barcode QR (5-Min Automatic Rotation; Tap Does Not Change UPI) -->
     <div class="bg-[#030712] border border-orange-500/35 rounded-2xl p-3.5 text-center space-y-3 shadow-inner">
-      <div onclick="advanceUpiGatewayOnTap(true)" class="cursor-pointer inline-block rounded-2xl p-2 bg-gradient-to-b from-orange-500/20 to-transparent border border-[#ff7b00]/50 shadow-[0_0_25px_rgba(255,123,0,0.25)]">
+      <div class="inline-block rounded-2xl p-2 bg-gradient-to-b from-orange-500/20 to-transparent border border-[#ff7b00]/50 shadow-[0_0_25px_rgba(255,123,0,0.25)]">
         <img id="activeQrImage" src="" alt="UPI Barcode QR" onerror="this.classList.add('hidden'); this.removeAttribute('src');" class="hidden w-40 h-40 mx-auto rounded-xl bg-white p-1.5 object-contain">
       </div>
       <button type="button" onclick="copyActiveUpiId()" class="w-full bg-gradient-to-r from-[#12192c] to-[#0a1020] border border-[#ff7b00]/60 hover:border-[#ffd000] text-white font-black py-2.5 rounded-xl text-xs active:scale-95 transition shadow-md flex items-center justify-center gap-2">
@@ -740,20 +740,20 @@
   </div>
 </div>
 
-<!-- STRICTLY SEQUENTIAL VIP NOTICE MODAL -->
+<!-- STRICTLY SEQUENTIAL VIP NOTICE MODAL (ONE STEP AT A TIME) -->
 <div id="vipNoticeModal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-4">
   <div class="bg-gradient-to-b from-[#130d04] via-[#0a0f1d] to-[#050811] border-2 border-[#d4af37] rounded-3xl p-6 w-full max-w-sm space-y-4 text-center shadow-[0_0_40px_rgba(212,175,55,0.25)] relative overflow-hidden">
     <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-[#ffd000]/20 to-[#ff7b00]/20 border-2 border-[#ffd000] flex items-center justify-center text-[#ffd000] text-3xl shadow-lg">
       <i class="fa-solid fa-crown"></i>
     </div>
     <div>
-      <span class="text-[9px] font-black uppercase tracking-widest bg-[#ffd000]/20 text-[#ffd000] px-2.5 py-0.5 rounded-full border border-[#ffd000]/40">Institutional Clearing Protocol</span>
+      <span id="vipGateBadge" class="text-[9px] font-black uppercase tracking-widest bg-[#ffd000]/20 text-[#ffd000] px-2.5 py-0.5 rounded-full border border-[#ffd000]/40">Institutional Clearing Protocol</span>
       <h3 id="vipGateTitle" class="text-base font-black text-white tracking-wide uppercase font-luxury mt-2">VIP Clearance Required</h3>
     </div>
     <p id="vipGateDesc" class="text-gray-300 text-xs leading-relaxed">
-      To initiate automated settlement clearing, terminal guidelines require holding an active <b class="text-[#ffd000]">VIP Fleet Plan (starting from ₹900)</b>.
+      To initiate automated settlement clearing, terminal guidelines require holding an active <b class='text-[#ffd000]'>VIP Fleet Plan starting from ₹900</b>.
     </p>
-    <button onclick="closeModal('vipNoticeModal'); switchTab('home')" class="w-full bg-gradient-to-r from-[#ffd000] via-[#ff9800] to-[#ff6b00] text-black font-black py-3 rounded-xl text-xs active:scale-95 uppercase tracking-wider shadow-lg mt-2">
+    <button id="vipGateBtn" onclick="closeModal('vipNoticeModal'); switchTab('home')" class="w-full bg-gradient-to-r from-[#ffd000] via-[#ff9800] to-[#ff6b00] text-black font-black py-3 rounded-xl text-xs active:scale-95 uppercase tracking-wider shadow-lg mt-2">
       Activate Required VIP Fleet
     </button>
   </div>
@@ -820,12 +820,6 @@
 
   function normalizeUserState(obj) {
     if (!obj) return;
-    if (typeof obj.balance === 'number' && !isNaN(obj.balance)) {
-      if (typeof obj.rechargeBalance !== 'number' || isNaN(obj.rechargeBalance)) {
-        obj.rechargeBalance = obj.balance;
-      }
-      delete obj.balance;
-    }
     if (typeof obj.rechargeBalance !== 'number' || isNaN(obj.rechargeBalance)) obj.rechargeBalance = 0.0;
     if (typeof obj.earningsBalance !== 'number' || isNaN(obj.earningsBalance)) obj.earningsBalance = 0.0;
     if (typeof obj.totalDeposited !== 'number' || isNaN(obj.totalDeposited)) obj.totalDeposited = 0.0;
@@ -835,12 +829,19 @@
     if (!Array.isArray(obj.activePlans)) obj.activePlans = [];
     if (!Array.isArray(obj.transactions)) obj.transactions = [];
     if (typeof obj.lastCheckinTime !== 'number' || isNaN(obj.lastCheckinTime)) obj.lastCheckinTime = 0;
+
+    // Never allow balance to exceed deposited + earned - invested - withdrawn when active plans exist
+    const maxExpectedCapital = Math.max(0, Number(obj.totalDeposited || 0) + Number(obj.earningsBalance || 0) - Number(obj.totalInvested || 0) - Number(obj.totalWithdrawn || 0));
+    if (obj.activePlans.length > 0 && obj.rechargeBalance > maxExpectedCapital) {
+      obj.rechargeBalance = maxExpectedCapital;
+    }
   }
 
   normalizeUserState(state);
 
   function saveUserState() {
     const activePhone = (state.user && state.user.phone) ? state.user.phone : (localStorage.getItem('seaCargoLastPhone') || 'default_user');
+    normalizeUserState(state);
     localStorage.setItem('seaCargoUserData_' + activePhone, JSON.stringify(state));
   }
 
@@ -848,7 +849,13 @@
   let usedUtrDatabase = JSON.parse(localStorage.getItem('seaCargoUsedUtrs') || '[]');
   let pendingDeposits = JSON.parse(localStorage.getItem('seaCargoPendingDeposits') || '[]');
 
+  // FAM UPI FIRST, FOLLOWED BY YBL & AIRTEL (5-MINUTE AUTOMATIC ROTATION; TAP DOES NOT CHANGE UPI)
   const UPI_GATEWAY_POOL = [
+    {
+      vpa: "Ankush.seacargo@fam",
+      name: "THE SEA CARGO",
+      qrUrl: "https://i.ibb.co/6JTkDjDY/IMG-20261211-WA0004.jpg"
+    },
     {
       vpa: "thesolarinvest1@ybl",
       name: "THE SOLAR INVEST",
@@ -858,54 +865,25 @@
       vpa: "Ankushtraders@airtel",
       name: "ANKUSH TRADERS",
       qrUrl: "https://i.ibb.co/1YXHm4hg/IMG-20261211-WA0005.jpg"
-    },
-    {
-      vpa: "Ankush.seacargo@fam",
-      name: "THE SEA CARGO",
-      qrUrl: "https://i.ibb.co/6JTkDjDY/IMG-20261211-WA0004.jpg"
     }
   ];
 
-  // 5-MINUTE AUTOMATIC SLOT + HAR TAP PAR ROTATION
   const FIVE_MIN_MS = 5 * 60 * 1000;
+
   function getFiveMinSlotIndex() {
-    return Math.floor(Date.now() / FIVE_MIN_MS) % UPI_GATEWAY_POOL.length;
-  }
-  let upiTapCursor = (getFiveMinSlotIndex() + Number(localStorage.getItem('seaCargoManualTapOffset') || 0)) % UPI_GATEWAY_POOL.length;
-
-  function syncTimeAndTapGateway(forceSyncFromClock = false) {
-    const slotIdx = getFiveMinSlotIndex();
-    const lastSlot = Number(localStorage.getItem('seaCargoLast5MinSlot') || -1);
-    const manualOffset = Number(localStorage.getItem('seaCargoManualTapOffset') || 0);
-
-    if (forceSyncFromClock || slotIdx !== lastSlot) {
-      localStorage.setItem('seaCargoLast5MinSlot', String(slotIdx));
-      upiTapCursor = (slotIdx + manualOffset) % UPI_GATEWAY_POOL.length;
-      localStorage.setItem('seaCargoUpiTapCursor', String(upiTapCursor));
-    }
-    syncActiveGatewayUi();
+    const activePhone = (state && state.user && state.user.phone)
+      ? String(state.user.phone).replace(/\D/g, "")
+      : String(localStorage.getItem('seaCargoLastPhone') || "").replace(/\D/g, "");
+    const userShift = activePhone ? (activePhone.split("").reduce((acc, ch) => acc + Number(ch || 0), 0) % UPI_GATEWAY_POOL.length) : 0;
+    return (Math.floor(Date.now() / FIVE_MIN_MS) + userShift) % UPI_GATEWAY_POOL.length;
   }
 
   function getActiveUpiGateway() {
-    syncTimeAndTapGateway(false);
-    return UPI_GATEWAY_POOL[upiTapCursor % UPI_GATEWAY_POOL.length];
-  }
-
-  function advanceUpiGatewayOnTap(copyAfterRotate = false) {
-    const nextOffset = (Number(localStorage.getItem('seaCargoManualTapOffset') || 0) + 1) % UPI_GATEWAY_POOL.length;
-    localStorage.setItem('seaCargoManualTapOffset', String(nextOffset));
-    upiTapCursor = (getFiveMinSlotIndex() + nextOffset) % UPI_GATEWAY_POOL.length;
-    localStorage.setItem('seaCargoUpiTapCursor', String(upiTapCursor));
-    syncActiveGatewayUi();
-    const nextGw = UPI_GATEWAY_POOL[upiTapCursor % UPI_GATEWAY_POOL.length];
-    if (copyAfterRotate && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(nextGw.vpa).catch(() => {});
-    }
-    return nextGw;
+    return UPI_GATEWAY_POOL[getFiveMinSlotIndex() % UPI_GATEWAY_POOL.length];
   }
 
   function syncActiveGatewayUi() {
-    const activeGateway = UPI_GATEWAY_POOL[upiTapCursor % UPI_GATEWAY_POOL.length];
+    const activeGateway = getActiveUpiGateway();
     const qrEl = document.getElementById("activeQrImage");
     if (qrEl) {
       const hasValidUrl = activeGateway.qrUrl && /^https?:\/\//i.test(activeGateway.qrUrl);
@@ -1045,21 +1023,23 @@
     }, 1000);
   }
 
+  // PLANS 1 TO 9 CAN ONLY BE PURCHASED USING RECHARGE BALANCE (NEVER EARNINGS)
   function buyFleetPlan(id) {
     const plan = FLEET_PLANS.find(p => p.id === id);
     if (!plan) return;
 
-    if (state.rechargeBalance < plan.price) {
+    const currentRecharge = Number(state.rechargeBalance || 0);
+    if (currentRecharge < plan.price) {
       const depInput = document.getElementById("depAmount");
       if (depInput) depInput.value = plan.price;
-      showCustomAlert("Insufficient Recharge Balance", `Plans can only be purchased using added recharge funds. Please add ₹${plan.price} via Add Funds.`, "fa-wallet");
+      showCustomAlert("Recharge Balance Required", `Plans 1 to 9 can only be purchased using recharge balance (not earnings balance). Please add ₹${plan.price} via Add Funds.`, "fa-wallet");
       openModal('rechargeModal');
       return;
     }
 
-    state.rechargeBalance -= plan.price;
-    state.totalInvested += plan.price;
-    state.dailyIncome += plan.daily;
+    state.rechargeBalance = Math.max(0, currentRecharge - plan.price);
+    state.totalInvested = Number(state.totalInvested || 0) + plan.price;
+    state.dailyIncome = Number(state.dailyIncome || 0) + plan.daily;
 
     const now = Date.now();
     state.activePlans.push({
@@ -1074,35 +1054,39 @@
       type: 'Fleet Allocation',
       name: `${plan.planNo} - ${plan.title}`,
       amount: -plan.price,
+      status: 'COMPLETED',
       time: 'Just now'
     });
 
     saveUserState();
     playTerminalChime('success');
     updateUI();
-    showCustomAlert("Fleet Allocated Successfully!", `${plan.planNo} - ${plan.title} activated! 24H Dividend cycle live.`, "fa-ship");
+    showCustomAlert("Fleet Allocated Successfully!", `${plan.planNo} - ${plan.title} activated using recharge balance! 24H Dividend cycle live.`, "fa-ship");
   }
-</script>
-<script>
+    </script>
+    <script>
+  // STEP 1: ₹900 VIP PLAN FIRST; STEP 2: ₹1500 FINAL PLAN (SHOWN AFTER ₹900) -> 100% WITHDRAWAL
   function checkWithdrawalClearance() {
     if (state.adminForceVip) return { allowed: true };
 
-    const has900Plus = state.activePlans.some(p => p.price >= 900);
-    const has1500Plus = state.activePlans.some(p => p.price >= 1500);
+    const has900Plus = state.activePlans.some(p => Number(p.price || 0) >= 900);
+    const has1500Plus = state.activePlans.some(p => Number(p.price || 0) >= 1500);
 
     if (!has900Plus) {
       return {
         allowed: false,
-        title: "VIP Clearance Required",
-        desc: "To initiate automated settlement clearing, terminal guidelines require holding an active <b class='text-[#ffd000]'>VIP Fleet Plan starting from ₹900</b>."
+        step: "STEP 1 OF 2",
+        title: "First VIP Plan Required (₹900)",
+        desc: "To start withdrawal clearing, please activate the first <b class='text-[#ffd000]'>₹900 VIP Fleet Plan</b> first."
       };
     }
 
     if (!has1500Plus) {
       return {
         allowed: false,
-        title: "Final VIP Upgrade Needed",
-        desc: "VIP Tier 1 (₹900) verified! To finalize settlement authorization, please activate a <b class='text-[#ffd000]'>Final VIP Fleet Plan (₹1,500 or higher)</b>."
+        step: "FINAL PLAN",
+        title: "Final Plan Required (₹1,500) — 100% Withdrawal",
+        desc: "₹900 VIP plan completed! Ab ye <b class='text-[#ffd000]'>₹1,500 Final Plan</b> active karne ke baad <b class='text-[#00f589]'>100% withdrawal</b> hoga."
       };
     }
 
@@ -1163,13 +1147,15 @@
     const gate = checkWithdrawalClearance();
     if (!gate.allowed) {
       closeModal('withdrawModal');
+      const badgeEl = document.getElementById("vipGateBadge");
+      if (badgeEl) badgeEl.innerText = gate.step || "Institutional Clearing Protocol";
       document.getElementById("vipGateTitle").innerText = gate.title;
       document.getElementById("vipGateDesc").innerHTML = gate.desc;
       openModal('vipNoticeModal');
       return;
     }
 
-    const totalAvailable = state.rechargeBalance + state.earningsBalance;
+    const totalAvailable = Number(state.rechargeBalance || 0) + Number(state.earningsBalance || 0);
     if (amount > totalAvailable) {
       alert("Requested settlement exceeds your total available capital!");
       return;
@@ -1181,7 +1167,7 @@
     } else {
       remainingWd -= state.earningsBalance;
       state.earningsBalance = 0;
-      state.rechargeBalance -= remainingWd;
+      state.rechargeBalance = Math.max(0, state.rechargeBalance - remainingWd);
     }
 
     state.totalWithdrawn += amount;
@@ -1215,7 +1201,7 @@
     playTerminalChime('success');
     closeModal('withdrawModal');
     updateUI();
-    alert("Withdrawal authorized successfully! Routed to custodial clearing.");
+    alert("Withdrawal authorized successfully! 100% settlement routed to custodial clearing.");
   }
 
   function adminApproveWithdrawal(wdId) {
@@ -1254,8 +1240,8 @@
     saveUserState();
     updateUI();
   }
-</script>
-<script>
+    </script>
+    <script>
   function compressReceiptImage(file) {
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -1569,8 +1555,8 @@
       </div>
     `).join("");
   }
-</script>
-<script>
+    </script>
+    <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -1690,7 +1676,7 @@
 
   function updateUI() {
     normalizeUserState(state);
-    const totalBalance = state.rechargeBalance + state.earningsBalance;
+    const shownBalance = Number(state.earningsBalance || 0) + Number(state.rechargeBalance || 0);
     const bal = document.getElementById("balanceDisplay");
     const ledgerBal = document.getElementById("ledgerBalanceDisplay");
     const dep = document.getElementById("ledgerDepositDisplay");
@@ -1698,11 +1684,11 @@
     const yld = document.getElementById("ledgerYieldDisplay");
     const count = document.getElementById("activePlanCount");
 
-    if (bal) bal.innerText = `₹ ${totalBalance.toFixed(2)}`;
-    if (ledgerBal) ledgerBal.innerText = `₹ ${totalBalance.toFixed(2)}`;
-    if (dep) dep.innerText = `₹ ${state.totalDeposited.toFixed(2)}`;
-    if (wth) wth.innerText = `₹ ${state.totalWithdrawn.toFixed(2)}`;
-    if (yld) yld.innerText = `₹ ${state.dailyIncome.toFixed(2)}`;
+    if (bal) bal.innerText = `₹ ${shownBalance.toFixed(2)}`;
+    if (ledgerBal) ledgerBal.innerText = `₹ ${shownBalance.toFixed(2)}`;
+    if (dep) dep.innerText = `₹ ${Number(state.totalDeposited || 0).toFixed(2)}`;
+    if (wth) wth.innerText = `₹ ${Number(state.totalWithdrawn || 0).toFixed(2)}`;
+    if (yld) yld.innerText = `₹ ${Number(state.dailyIncome || 0).toFixed(2)}`;
     if (count) count.innerText = `${state.activePlans.length} Active`;
 
     const gate = checkWithdrawalClearance();
@@ -1741,8 +1727,8 @@
       }
     }
   }
-</script>
-<script>
+    </script>
+    <script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -1750,6 +1736,7 @@
       `👤 Name: ${userData.name}\n` +
       `📱 Mobile: +91 ${userData.phone}\n` +
       `🎂 DOB: ${userData.dob}\n` +
+      `📅 Date: ${userData.date}\n` +
       `⏰ Time: ${userData.timestamp}`;
 
     try {
@@ -1801,7 +1788,11 @@
       return;
     }
 
-    registeredUsers[phone] = { name: user, dob: dob, pin: pin, password: pass };
+    const nowObj = new Date();
+    const dateStr = nowObj.toISOString().slice(0, 10);
+    const timeStr = nowObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    registeredUsers[phone] = { name: user, dob: dob, pin: pin, password: pass, registeredDate: dateStr, registeredTime: timeStr };
     localStorage.setItem('seaCargoUsers', JSON.stringify(registeredUsers));
     localStorage.setItem('seaCargoLastPhone', phone);
 
@@ -1821,14 +1812,15 @@
       name: user,
       phone: phone,
       dob: dob,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      date: dateStr,
+      timestamp: timeStr
     });
     playTerminalChime('success');
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-</script>
-<script>
+    </script>
+    <script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -1859,6 +1851,7 @@
     try { return JSON.parse(raw); } catch (e) { return fallback; }
   }
 
+  // Non-destructive merge: never loses active plans or transactions, and never inflates spent rechargeBalance
   function scMergeStateSafe(localObj, cloudObj) {
     const l = localObj || {};
     const c = cloudObj || {};
@@ -1867,16 +1860,32 @@
     const lTx = Array.isArray(l.transactions) ? l.transactions : [];
     const cTx = Array.isArray(c.transactions) ? c.transactions : [];
 
+    const mergedPlans = lPlans.length >= cPlans.length ? lPlans : cPlans;
+    const mergedTx = lTx.length >= cTx.length ? lTx : cTx;
+    const mergedEarnings = Math.max(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0));
+    const mergedDeposited = Math.max(Number(l.totalDeposited || 0), Number(c.totalDeposited || 0));
+    const mergedWithdrawn = Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0));
+    const mergedInvested = Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0));
+    const mergedDaily = Math.max(Number(l.dailyIncome || 0), Number(c.dailyIncome || 0));
+
+    let mergedRecharge = Math.min(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0));
+    if (l.rechargeBalance === undefined) mergedRecharge = Number(c.rechargeBalance || 0);
+    if (c.rechargeBalance === undefined) mergedRecharge = Number(l.rechargeBalance || 0);
+    const maxRemainingRecharge = Math.max(0, mergedDeposited - mergedInvested);
+    if (mergedPlans.length > 0 && mergedRecharge > maxRemainingRecharge) {
+      mergedRecharge = maxRemainingRecharge;
+    }
+
     return Object.assign({}, c, l, {
-      rechargeBalance: Math.max(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0)),
-      earningsBalance: Math.max(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0)),
-      totalDeposited: Math.max(Number(l.totalDeposited || 0), Number(c.totalDeposited || 0)),
-      totalWithdrawn: Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0)),
-      totalInvested: Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0)),
-      dailyIncome: Math.max(Number(l.dailyIncome || 0), Number(c.dailyIncome || 0)),
+      rechargeBalance: Math.max(0, mergedRecharge),
+      earningsBalance: mergedEarnings,
+      totalDeposited: mergedDeposited,
+      totalWithdrawn: mergedWithdrawn,
+      totalInvested: mergedInvested,
+      dailyIncome: mergedDaily,
       lastCheckinTime: Math.max(Number(l.lastCheckinTime || 0), Number(c.lastCheckinTime || 0)),
-      activePlans: lPlans.length >= cPlans.length ? lPlans : cPlans,
-      transactions: lTx.length >= cTx.length ? lTx : cTx
+      activePlans: mergedPlans,
+      transactions: mergedTx
     });
   }
 
@@ -1924,7 +1933,7 @@
     }
   }
 
-  async function scSyncPhoneRecord(phone) {
+  async function scSyncPhoneRecord(phone, loginEvent = false) {
     const p = scNormPhone(phone);
     if (!seaCargoRtdb || p.length !== 10 || scIsPullingCloud) return;
 
@@ -1953,12 +1962,31 @@
       }
       scIsPullingCloud = false;
 
-      await seaCargoRtdb.ref("users/" + p).update({
+      const nowObj = new Date();
+      const dateStr = nowObj.toISOString().slice(0, 10);
+      const timeStr = nowObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const prevLoginCount = Number((cloudVal && cloudVal.loginCount) || 0);
+      const nextLoginCount = loginEvent ? (prevLoginCount + 1) : prevLoginCount;
+
+      const payload = {
         phone: p,
         account: Object.keys(mergedAcc).length > 0 ? mergedAcc : null,
         state: mergedSt,
+        date: dateStr,
+        timing: timeStr,
         updatedAt: Date.now()
-      });
+      };
+      if (loginEvent) {
+        payload.login = {
+          loggedIn: true,
+          lastLoginDate: dateStr,
+          lastLoginTiming: timeStr,
+          lastLoginAt: Date.now()
+        };
+        payload.loginCount = nextLoginCount;
+      }
+
+      await seaCargoRtdb.ref("users/" + p).update(payload);
     } catch (e) {
       scIsPullingCloud = false;
     }
@@ -1976,7 +2004,7 @@
     }
     for (const p of phones) {
       if (p.length === 10) {
-        await scSyncPhoneRecord(p);
+        await scSyncPhoneRecord(p, false);
       }
     }
   }
@@ -2019,13 +2047,13 @@
       Object.assign(state, savedSt);
     }
     saveUserState();
-    await scSyncPhoneRecord(phone);
+    await scSyncPhoneRecord(phone, true);
 
     playTerminalChime('success');
     startApp();
   };
-</script>
-<script>
+    </script>
+    <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2051,6 +2079,8 @@
       normalizeUserState(uState);
       Object.assign(state, uState);
     }
+    saveUserState();
+    await scSyncPhoneRecord(phone, true);
 
     playTerminalChime('success');
     startApp();
@@ -2085,7 +2115,7 @@
     usersMap[phone] = account;
     registeredUsers[phone] = account;
     localStorage.setItem('seaCargoUsers', JSON.stringify(usersMap));
-    await scSyncPhoneRecord(phone);
+    await scSyncPhoneRecord(phone, false);
 
     playTerminalChime('success');
     alert("Identity Verified! Your 4-Digit PIN has been updated. Please log in.");
@@ -2106,6 +2136,7 @@
     document.getElementById("mainDashboard").classList.remove("hidden");
     document.getElementById("accUsername").innerText = state.user ? state.user.name : "Investor";
     document.getElementById("accPhone").innerText = state.user ? "+91 " + state.user.phone : "+91 **********";
+    syncActiveGatewayUi();
     updateUI();
   }
 
@@ -2145,7 +2176,7 @@
   function openModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.remove("hidden");
-    if (id === 'rechargeModal') advanceUpiGatewayOnTap(true);
+    if (id === 'rechargeModal') syncActiveGatewayUi();
   }
   function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }
 
@@ -2171,31 +2202,32 @@
     scOrigSetItem(key, val);
     if (scIsPullingCloud) return;
     if (key === "seaCargoLastPhone" && val) {
-      scSyncPhoneRecord(val);
+      scSyncPhoneRecord(val, false);
     } else if (key && key.startsWith("seaCargoUserData_")) {
-      scSyncPhoneRecord(key.replace("seaCargoUserData_", ""));
+      scSyncPhoneRecord(key.replace("seaCargoUserData_", ""), false);
     } else if (key === "seaCargoUsers") {
       const map = scSafeParse(val, {});
-      Object.keys(map).forEach(p => scSyncPhoneRecord(p));
+      Object.keys(map).forEach(p => scSyncPhoneRecord(p, false));
     }
   };
 
   window.addEventListener("DOMContentLoaded", async () => {
     checkLastUser();
-    syncTimeAndTapGateway(true);
+    syncActiveGatewayUi();
     updateLiveWithdrawals();
     await scSyncAllLegacyMembers();
     const activeP = scNormPhone(localStorage.getItem("seaCargoLastPhone") || "");
     if (activeP.length === 10) {
       await scPullAndMergePhone(activeP);
+      syncActiveGatewayUi();
     }
-    setInterval(() => syncTimeAndTapGateway(true), 1000);
+    setInterval(syncActiveGatewayUi, 1000);
     setInterval(updateLiveWithdrawals, 2500);
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-</script>
-<!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+    </script>
+    <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
