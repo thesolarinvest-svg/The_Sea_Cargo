@@ -6,6 +6,8 @@
   <title>The Sea Cargo - Maritime Asset Terminal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
     body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #030712; color: #f3f4f6; }
@@ -36,8 +38,7 @@
   </style>
 </head>
 <body class="selection:bg-[#ff7b00] selection:text-black pb-28">
-
-  <!-- ================= 1. AUTH SCREEN ================= -->
+    <!-- ================= 1. AUTH SCREEN ================= -->
   <div id="authScreen" class="min-h-screen max-w-md mx-auto p-5 flex flex-col justify-center relative">
     <div class="text-center mb-6">
       <div class="w-16 h-16 mx-auto mb-3 relative flex items-center justify-center">
@@ -120,8 +121,7 @@
         Create Cargo Account
       </button>
     </div>
-
-    <!-- Backup Password Login -->
+        <!-- Backup Password Login -->
     <div id="loginBox" class="hidden bg-[#080d1a] border border-orange-500/20 rounded-3xl p-5 space-y-3.5 shadow-2xl">
       <div>
         <label class="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Registered Mobile Number</label>
@@ -166,13 +166,14 @@
           <label class="text-[10px] uppercase font-bold text-gray-400">Set New 4-Digit PIN</label>
           <input id="recNewPin" type="password" maxlength="4" placeholder="New 4-digit PIN" class="w-full mt-1 bg-[#030712] border border-white/10 rounded-xl px-3.5 py-2 text-center text-xs tracking-widest text-white font-mono outline-none focus:border-[#ff7b00]">
         </div>
-        <button onclick="handleDobPinReset()" class="w-full bg-gradient-to-r from-[#ff7b00] to-[#ffd000] text-black font-black py-2.5 rounded-xl text-xs active:scale-95 transition uppercase tracking-wider shadow-md">
+        <button onclick="handleDobPinReset()" class="w-full bg-gradient-to-r from-[#ff6b00] to-[#ffd000] text-black font-black py-2.5 rounded-xl text-xs active:scale-95 transition uppercase tracking-wider shadow-md">
           Verify DOB & Update PIN
         </button>
       </div>
     </div>
   </div>
-    <!-- ================= 2. MAIN APPLICATION ================= -->
+
+  <!-- ================= 2. MAIN APPLICATION ================= -->
   <div id="mainDashboard" class="hidden max-w-md mx-auto">
     <header class="sticky top-0 z-40 bg-[#030712]/95 backdrop-blur-md border-b border-white/10 px-4 py-3 flex justify-between items-center select-none">
       <h1 onclick="handleAdminSecretTap()" class="text-sm font-black text-white tracking-wider font-luxury uppercase cursor-pointer">
@@ -188,8 +189,7 @@
         <button class="text-gray-300 text-lg ml-1"><i class="fa-solid fa-bars"></i></button>
       </div>
     </header>
-
-    <main class="p-3.5 space-y-4">
+        <main class="p-3.5 space-y-4">
       <section id="sec-home" class="space-y-4">
         <!-- Real-Time Member Withdrawals Ticker -->
         <div class="bg-[#080d1a] border border-white/10 rounded-2xl p-3 shadow-lg">
@@ -233,7 +233,8 @@
             </button>
           </div>
         </div>
-                <!-- 8 Circular Golden Story Icons Grid -->
+
+        <!-- 8 Circular Golden Story Icons Grid -->
         <div class="bg-[#080d1a] border border-white/10 rounded-2xl p-3.5 shadow-xl">
           <div class="grid grid-cols-4 gap-3 text-center">
             <button onclick="openStory(1)" class="flex flex-col items-center group active:scale-95 transition">
@@ -383,7 +384,7 @@
         </div>
                 <!-- VIP PLANS GRID: PLANS 5 TO 9 (VIP STARTS FROM ₹900) -->
         <div class="grid grid-cols-2 gap-3 mt-3">
-          <!-- PLAN 5: VIP TIER 1 ₹900 (Daily ₹1000, 15 Days) -->
+          <!-- PLAN 5: VIP TIER 1 ₹900 -->
           <div class="plan-card flex flex-col justify-between border-2 border-yellow-500/50">
             <div class="p-2.5 bg-[#060a14] border-b border-white/5 flex justify-between items-center">
               <div><p class="text-[9px] text-[#ffd000] font-black uppercase flex items-center gap-1"><i class="fa-solid fa-crown text-[8px]"></i> VIP 1</p><h4 class="text-[11px] font-black text-white truncate max-w-[85px]">Harbor Express</h4></div>
@@ -400,7 +401,7 @@
             </div>
           </div>
 
-          <!-- PLAN 6: VIP TIER 2 ₹1500 (Daily ₹1650, 14 Days) -->
+          <!-- PLAN 6: VIP TIER 2 ₹1500 -->
           <div class="plan-card flex flex-col justify-between border-2 border-yellow-500/50">
             <div class="p-2.5 bg-[#060a14] border-b border-white/5 flex justify-between items-center">
               <div><p class="text-[9px] text-[#ffd000] font-black uppercase flex items-center gap-1"><i class="fa-solid fa-crown text-[8px]"></i> VIP 2</p><h4 class="text-[11px] font-black text-white truncate max-w-[85px]">Pacific Carrier</h4></div>
@@ -417,7 +418,7 @@
             </div>
           </div>
 
-          <!-- PLAN 7: VIP TIER 3 ₹2500 (Daily ₹3900, 14 Days) -->
+          <!-- PLAN 7: VIP TIER 3 ₹2500 -->
           <div class="plan-card flex flex-col justify-between border-2 border-yellow-500/50">
             <div class="p-2.5 bg-[#060a14] border-b border-white/5 flex justify-between items-center">
               <div><p class="text-[9px] text-[#ffd000] font-black uppercase flex items-center gap-1"><i class="fa-solid fa-crown text-[8px]"></i> VIP 3</p><h4 class="text-[11px] font-black text-white truncate max-w-[85px]">Atlantic Fleet</h4></div>
@@ -434,7 +435,7 @@
             </div>
           </div>
 
-          <!-- PLAN 8: VIP TIER 4 ₹3000 (Daily ₹3300, 18 Days) -->
+          <!-- PLAN 8: VIP TIER 4 ₹3000 -->
           <div class="plan-card flex flex-col justify-between border-2 border-yellow-500/50">
             <div class="p-2.5 bg-[#060a14] border-b border-white/5 flex justify-between items-center">
               <div><p class="text-[9px] text-[#ffd000] font-black uppercase flex items-center gap-1"><i class="fa-solid fa-crown text-[8px]"></i> VIP 4</p><h4 class="text-[11px] font-black text-white truncate max-w-[85px]">Container Liner</h4></div>
@@ -452,7 +453,7 @@
           </div>
         </div>
 
-        <!-- PLAN 9: VIP TIER 5 ₹3500 (Daily ₹3900, 18 Days) -->
+        <!-- PLAN 9: VIP TIER 5 ₹3500 -->
         <div class="plan-card mt-3 border-2 border-yellow-500/60">
           <div class="p-2.5 bg-[#060a14] border-b border-white/5 flex justify-between items-center">
             <div><p class="text-[9px] text-[#ffd000] font-black uppercase tracking-wider flex items-center gap-1"><i class="fa-solid fa-crown text-[9px]"></i> VIP 5 SOVEREIGN</p><h4 class="text-xs font-black text-white">Global Maritime Sovereign</h4></div>
@@ -468,153 +469,153 @@
             <div class="flex justify-between items-center text-[10px] text-orange-400 font-mono px-1"><span>Rotterdam to JNPT Harbor</span><span class="bg-orange-500/20 border border-orange-500/30 text-orange-400 font-extrabold px-2 py-0.5 rounded text-[9px] uppercase">18 Days</span></div>
           </div>
         </div>
-              <!-- 6-Card Accreditation Grid -->
-      <div class="pt-6 space-y-3">
-        <h2 class="text-base font-black text-white tracking-wide px-1">Trusted & Transparent Accreditation Grid</h2>
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="trust-card p-3 flex flex-col justify-between">
-            <div class="flex justify-between items-start"><span class="text-2xl">🏛️</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
-            <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">GOVT OF INDIA<br>MINISTRY OF CORPORATE AFFAIRS</p><h4 class="text-xs font-black text-white mt-1">MCA</h4><p class="text-[10px] text-gray-300">Registered Company</p></div>
-          </div>
-          <div class="trust-card p-3 flex flex-col justify-between">
-            <div class="flex justify-between items-start"><span class="text-2xl">🏭</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
-            <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">MSME ENTERPRISES<br>GOVT OF INDIA</p><h4 class="text-xs font-black text-white mt-1">MSME / Udyam</h4><p class="text-[10px] text-gray-300">Registered Enterprise</p></div>
-          </div>
-          <div class="trust-card p-3 flex flex-col justify-between">
-            <div class="flex justify-between items-start"><span class="text-2xl">⚖️</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
-            <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">GOODS AND SERVICES TAX<br>GOVT OF INDIA</p><h4 class="text-xs font-black text-white mt-1">MSME / Udyam</h4><p class="text-[10px] text-gray-300">Registered Business</p></div>
-          </div>
-          <div class="trust-card p-3 flex flex-col justify-between">
-            <div class="flex justify-between items-start"><span class="text-2xl">📄</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
-            <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">GOODS AND SERVICES TAX</p><h4 class="text-xs font-black text-white mt-1">GST</h4><p class="text-[10px] text-gray-300">Registered Business</p></div>
-          </div>
-          <div class="trust-card p-3 flex flex-col justify-between">
-            <div class="flex justify-between items-start"><span class="text-2xl">🚀</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
-            <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">#STARTUPINDIA<br>DREAM • BELIEVE • BUILD</p><h4 class="text-xs font-black text-white mt-1">DPIIT</h4><p class="text-[10px] text-gray-300">Startup India Recognition</p></div>
-          </div>
-          <div class="trust-card p-3 flex flex-col justify-between">
-            <div class="flex justify-between items-start"><span class="text-2xl">🛡️</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
-            <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">RAZORPAY PAYMENT</p><h4 class="text-xs font-black text-white mt-1">Payment Partner</h4><p class="text-[10px] text-gray-300">Secure Payment Gateway</p></div>
-          </div>
-        </div>
-      </div>
 
-      <!-- 5 Gold Certificates -->
-      <div class="pt-6 pb-2 space-y-3">
-        <div class="flex justify-between items-center px-1">
-          <h3 class="text-sm font-black text-white uppercase tracking-wider font-luxury">INSTITUTIONAL ACCREDITATIONS</h3>
-          <span class="text-[9px] font-black text-[#ffd000] bg-[#ffd000]/10 border border-[#ffd000]/30 px-2 py-0.5 rounded-full">5 Official Citations</span>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div class="cert-luxury rounded-2xl p-3 text-center flex flex-col justify-between h-32"><div class="text-2xl">📜</div><div><h5 class="text-[10px] font-black text-gray-900 leading-tight uppercase font-serif">ISO Certification</h5><p class="text-[8px] text-gray-700 font-semibold mt-0.5">ISO 9001:2015</p></div><span class="text-[8px] font-bold text-[#008744]">✓ ACTIVE</span></div>
-          <div class="cert-luxury rounded-2xl p-3 text-center flex flex-col justify-between h-32"><div class="text-2xl">⚓</div><div><h5 class="text-[10px] font-black text-gray-900 leading-tight uppercase font-serif">Trade License</h5><p class="text-[8px] text-gray-700 font-semibold mt-0.5">Port Operator</p></div><span class="text-[8px] font-bold text-[#008744]">✓ LICENSED</span></div>
-          <div class="cert-luxury rounded-2xl p-3 text-center flex flex-col justify-between h-32"><div class="text-2xl">🏛️</div><div><h5 class="text-[10px] font-black text-gray-900 leading-tight uppercase font-serif">Escrow Banking</h5><p class="text-[8px] text-gray-700 font-semibold mt-0.5">Custodial Safeguard</p></div><span class="text-[8px] font-bold text-[#008744]">✓ BONDED</span></div>
-          <div class="cert-luxury rounded-2xl p-3 text-center flex flex-col justify-between h-32"><div class="text-2xl">🛡️</div><div><h5 class="text-[10px] font-black text-gray-900 leading-tight uppercase font-serif">Liquidity Reserve</h5><p class="text-[8px] text-gray-700 font-semibold mt-0.5">Distribution Safe</p></div><span class="text-[8px] font-bold text-[#008744]">✓ VERIFIED</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION: WALLET / LEDGER -->
-    <section id="sec-ledger" class="hidden space-y-4">
-      <div class="bg-gradient-to-br from-[#0c1324] via-[#080d1a] to-[#040711] p-5 rounded-3xl border border-orange-500/40 shadow-2xl relative overflow-hidden">
-        <div class="flex justify-between items-start">
-          <div><p class="text-[10px] font-black text-orange-400 tracking-widest uppercase">MARITIME PORTFOLIO DESK</p><h2 class="text-3xl font-black text-white font-mono mt-1" id="ledgerBalanceDisplay">₹ 0.00</h2><p class="text-[10px] text-gray-400 mt-0.5">Total Settled Available Capital</p></div>
-          <span class="w-11 h-11 rounded-2xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 text-lg"><i class="fa-solid fa-vault"></i></span>
-        </div>
-        <div class="grid grid-cols-2 gap-2 mt-4">
-          <button onclick="openModal('rechargeModal')" class="bg-gradient-to-r from-[#ff6b00] to-[#ffa100] text-black font-black py-2.5 rounded-xl text-xs active:scale-95 transition shadow-lg uppercase tracking-wider flex items-center justify-center gap-1.5"><i class="fa-solid fa-circle-plus"></i> Add Funds</button>
-          <button onclick="openModal('withdrawModal')" class="bg-[#030712] border border-white/20 text-white font-bold py-2.5 rounded-xl text-xs active:scale-95 transition uppercase tracking-wider flex items-center justify-center gap-1.5"><i class="fa-solid fa-arrow-down"></i> Withdraw</button>
-        </div>
-        <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/10">
-          <div class="bg-[#030712]/90 p-2.5 rounded-xl border border-white/5"><span class="text-[8px] text-gray-400 uppercase font-bold block">Total Deposited</span><p class="text-xs font-black text-[#00f589] font-mono mt-0.5" id="ledgerDepositDisplay">₹ 0.00</p></div>
-          <div class="bg-[#030712]/90 p-2.5 rounded-xl border border-white/5"><span class="text-[8px] text-gray-400 uppercase font-bold block">Total Withdrawn</span><p class="text-xs font-black text-[#ffd000] font-mono mt-0.5" id="ledgerWithdrawnDisplay">₹ 0.00</p></div>
-          <div class="bg-[#030712]/90 p-2.5 rounded-xl border border-white/5"><span class="text-[8px] text-gray-400 uppercase font-bold block">Daily Expected Yield</span><p class="text-xs font-black text-orange-400 font-mono mt-0.5" id="ledgerYieldDisplay">₹ 0.00</p></div>
-          <div class="bg-[#030712]/90 p-2.5 rounded-xl border border-white/5"><span class="text-[8px] text-gray-400 uppercase font-bold block">Escrow Protection</span><p class="text-[10px] font-black text-[#00f589] mt-0.5">100% Bonded</p></div>
-        </div>
-      </div>
-      <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 space-y-3">
-        <div class="flex justify-between items-center"><h3 class="text-xs font-black text-white uppercase tracking-wider">Active Fleet Allocations</h3><span class="text-[10px] text-orange-400 font-mono font-bold" id="activePlanCount">0 Active</span></div>
-        <div id="myPlansList" class="space-y-2 text-xs"><p class="text-gray-500 text-center py-4">No active fleets allocated yet.</p></div>
-      </div>
-      <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 space-y-3">
-        <h3 class="text-xs font-black text-white uppercase tracking-wider">Financial Transactions Ledger</h3>
-        <div id="txHistoryList" class="space-y-2 text-xs"><p class="text-gray-500 text-center py-4">No transactions recorded yet.</p></div>
-      </div>
-    </section>
-        <!-- SECTION: PARTNER -->
-    <section id="sec-partner" class="hidden space-y-4">
-      <div class="bg-[#080d1a] p-5 rounded-3xl border border-orange-500/30 text-center space-y-3">
-        <span class="text-[10px] font-black text-[#ffd000] tracking-widest uppercase">Institutional Referral Program</span>
-        <h2 class="text-lg font-black text-white font-luxury">Invite & Earn 10% Lifetime</h2>
-        <div class="bg-[#030712] p-3 rounded-2xl border border-white/10 flex items-center justify-between mt-2">
-          <span id="refLinkText" class="text-xs text-orange-400 font-mono truncate mr-2">https://the-sea-cargo.vercel.app/?ref=CargoInvestor</span>
-          <button onclick="copyRefLink()" class="bg-[#ff7b00] text-black font-black px-3.5 py-1.5 rounded-xl text-xs active:scale-95 shrink-0">Copy</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION: ACCOUNT VAULT -->
-    <section id="sec-account" class="hidden space-y-4">
-      <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/30 flex items-center justify-center text-orange-400 text-xl font-black"><i class="fa-solid fa-user-shield"></i></div>
-          <div>
-            <div class="flex items-center gap-2"><h3 id="accUsername" class="text-sm font-black text-white">Investor</h3><span id="accVipPill" class="text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider bg-white/10 text-gray-400 border border-white/10">Standard Tier</span></div>
-            <p id="accPhone" class="text-xs text-gray-400 font-mono mt-0.5">+91 **********</p>
+        <!-- 6-Card Accreditation Grid -->
+        <div class="pt-6 space-y-3">
+          <h2 class="text-base font-black text-white tracking-wide px-1">Trusted & Transparent Accreditation Grid</h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="trust-card p-3 flex flex-col justify-between">
+              <div class="flex justify-between items-start"><span class="text-2xl">🏛️</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
+              <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">GOVT OF INDIA<br>MINISTRY OF CORPORATE AFFAIRS</p><h4 class="text-xs font-black text-white mt-1">MCA</h4><p class="text-[10px] text-gray-300">Registered Company</p></div>
+            </div>
+            <div class="trust-card p-3 flex flex-col justify-between">
+              <div class="flex justify-between items-start"><span class="text-2xl">🏭</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
+              <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">MSME ENTERPRISES<br>GOVT OF INDIA</p><h4 class="text-xs font-black text-white mt-1">MSME / Udyam</h4><p class="text-[10px] text-gray-300">Registered Enterprise</p></div>
+            </div>
+            <div class="trust-card p-3 flex flex-col justify-between">
+              <div class="flex justify-between items-start"><span class="text-2xl">⚖️</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
+              <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">GOODS AND SERVICES TAX<br>GOVT OF INDIA</p><h4 class="text-xs font-black text-white mt-1">MSME / Udyam</h4><p class="text-[10px] text-gray-300">Registered Business</p></div>
+            </div>
+            <div class="trust-card p-3 flex flex-col justify-between">
+              <div class="flex justify-between items-start"><span class="text-2xl">📄</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
+              <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">GOODS AND SERVICES TAX</p><h4 class="text-xs font-black text-white mt-1">GST</h4><p class="text-[10px] text-gray-300">Registered Business</p></div>
+            </div>
+            <div class="trust-card p-3 flex flex-col justify-between">
+              <div class="flex justify-between items-start"><span class="text-2xl">🚀</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
+              <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">#STARTUPINDIA<br>DREAM • BELIEVE • BUILD</p><h4 class="text-xs font-black text-white mt-1">DPIIT</h4><p class="text-[10px] text-gray-300">Startup India Recognition</p></div>
+            </div>
+            <div class="trust-card p-3 flex flex-col justify-between">
+              <div class="flex justify-between items-start"><span class="text-2xl">🛡️</span><span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 px-1.5 py-0.5 rounded border border-[#00f589]/30">✓ Verified</span></div>
+              <div class="mt-2.5"><p class="text-[8px] text-gray-400 font-bold uppercase leading-tight">RAZORPAY PAYMENT</p><h4 class="text-xs font-black text-white mt-1">Payment Partner</h4><p class="text-[10px] text-gray-300">Secure Payment Gateway</p></div>
+            </div>
           </div>
         </div>
-        <button onclick="handleLogout()" class="text-xs text-red-400 font-bold bg-red-500/10 border border-red-500/20 px-3 py-1.5 rounded-xl active:scale-95">Logout</button>
-      </div>
 
-      <!-- 24 Hours Customer Support Card -->
-      <div class="bg-[#080d1a] p-4 rounded-2xl border border-orange-500/25 flex justify-between items-center">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffd000]/20 to-[#ff7b00]/20 border border-[#ffd000]/40 flex items-center justify-center text-[#ffd000] text-xl">
-            <i class="fa-solid fa-headset"></i>
+        <!-- 5 Gold Certificates -->
+        <div class="pt-6 pb-2 space-y-3">
+          <div class="flex justify-between items-center px-1">
+            <h3 class="text-sm font-black text-white uppercase tracking-wider font-luxury">INSTITUTIONAL ACCREDITATIONS</h3>
+            <span class="text-[9px] font-black text-[#ffd000] bg-[#ffd000]/10 border border-[#ffd000]/30 px-2 py-0.5 rounded-full">5 Official Citations</span>
           </div>
-          <div>
-            <h4 class="text-xs font-black text-white uppercase tracking-wider">24 Hours Customer Support</h4>
-            <p class="text-[10px] text-gray-400 font-mono mt-0.5">+91 96828-14718</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="cert-luxury rounded-2xl p-3 text-center flex flex-col justify-between h-32"><div class="text-2xl">📜</div><div><h5 class="text-[10px] font-black text-gray-900 leading-tight uppercase font-serif">ISO Certification</h5><p class="text-[8px] text-gray-700 font-semibold mt-0.5">ISO 9001:2015</p></div><span class="text-[8px] font-bold text-[#008744]">✓ ACTIVE</span></div>
+            <div class="cert-luxury rounded-2xl p-3 text-center flex flex-col justify-between h-32"><div class="text-2xl">⚓</div><div><h5 class="text-[10px] font-black text-gray-900 leading-tight uppercase font-serif">Trade License</h5><p class="text-[8px] text-gray-700 font-semibold mt-0.5">Port Operator</p></div><span class="text-[8px] font-bold text-[#008744]">✓ LICENSED</span></div>
+            <div class="cert-luxury rounded-2xl p-3 text-center flex flex-col justify-between h-32"><div class="text-2xl">🏛️</div><div><h5 class="text-[10px] font-black text-gray-900 leading-tight uppercase font-serif">Escrow Banking</h5><p class="text-[8px] text-gray-700 font-semibold mt-0.5">Custodial Safeguard</p></div><span class="text-[8px] font-bold text-[#008744]">✓ BONDED</span></div>
+            <div class="cert-luxury rounded-2xl p-3 text-center flex flex-col justify-between h-32"><div class="text-2xl">🛡️</div><div><h5 class="text-[10px] font-black text-gray-900 leading-tight uppercase font-serif">Liquidity Reserve</h5><p class="text-[8px] text-gray-700 font-semibold mt-0.5">Distribution Safe</p></div><span class="text-[8px] font-bold text-[#008744]">✓ VERIFIED</span></div>
           </div>
         </div>
-        <a href="https://wa.me/919682814718?text=Hello%20The%20Sea%20Cargo%20Support" target="_blank" class="bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
-          Support Desk
-        </a>
-      </div>
-
-      <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 space-y-3">
-        <div class="flex justify-between items-center">
-          <h4 class="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-[#ffd000]"></i> Settlement Bank Account</h4>
-          <span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 border border-[#00f589]/30 px-2 py-0.5 rounded-full">Encrypted</span>
+      </section>
+            <!-- SECTION: WALLET / LEDGER -->
+      <section id="sec-ledger" class="hidden space-y-4">
+        <div class="bg-gradient-to-br from-[#0c1324] via-[#080d1a] to-[#040711] p-5 rounded-3xl border border-orange-500/40 shadow-2xl relative overflow-hidden">
+          <div class="flex justify-between items-start">
+            <div><p class="text-[10px] font-black text-orange-400 tracking-widest uppercase">MARITIME PORTFOLIO DESK</p><h2 class="text-3xl font-black text-white font-mono mt-1" id="ledgerBalanceDisplay">₹ 0.00</h2><p class="text-[10px] text-gray-400 mt-0.5">Total Settled Available Capital</p></div>
+            <span class="w-11 h-11 rounded-2xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 text-lg"><i class="fa-solid fa-vault"></i></span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-4">
+            <button onclick="openModal('rechargeModal')" class="bg-gradient-to-r from-[#ff6b00] to-[#ffa100] text-black font-black py-2.5 rounded-xl text-xs active:scale-95 transition shadow-lg uppercase tracking-wider flex items-center justify-center gap-1.5"><i class="fa-solid fa-circle-plus"></i> Add Funds</button>
+            <button onclick="openModal('withdrawModal')" class="bg-[#030712] border border-white/20 text-white font-bold py-2.5 rounded-xl text-xs active:scale-95 transition uppercase tracking-wider flex items-center justify-center gap-1.5"><i class="fa-solid fa-arrow-down"></i> Withdraw</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/10">
+            <div class="bg-[#030712]/90 p-2.5 rounded-xl border border-white/5"><span class="text-[8px] text-gray-400 uppercase font-bold block">Total Deposited</span><p class="text-xs font-black text-[#00f589] font-mono mt-0.5" id="ledgerDepositDisplay">₹ 0.00</p></div>
+            <div class="bg-[#030712]/90 p-2.5 rounded-xl border border-white/5"><span class="text-[8px] text-gray-400 uppercase font-bold block">Total Withdrawn</span><p class="text-xs font-black text-[#ffd000] font-mono mt-0.5" id="ledgerWithdrawnDisplay">₹ 0.00</p></div>
+            <div class="bg-[#030712]/90 p-2.5 rounded-xl border border-white/5"><span class="text-[8px] text-gray-400 uppercase font-bold block">Daily Expected Yield</span><p class="text-xs font-black text-orange-400 font-mono mt-0.5" id="ledgerYieldDisplay">₹ 0.00</p></div>
+            <div class="bg-[#030712]/90 p-2.5 rounded-xl border border-white/5"><span class="text-[8px] text-gray-400 uppercase font-bold block">Escrow Protection</span><p class="text-[10px] font-black text-[#00f589] mt-0.5">100% Bonded</p></div>
+          </div>
         </div>
-        <div class="bg-[#030712] p-3 rounded-xl border border-white/5 space-y-2 text-xs">
-          <div class="flex justify-between"><span class="text-gray-400">Account Holder</span><span id="accBankName" class="text-white font-bold">Unlinked</span></div>
-          <div class="flex justify-between"><span class="text-gray-400">Account / UPI</span><span id="accBankNumber" class="text-white font-mono font-bold">•••• ••••</span></div>
-          <div class="flex justify-between"><span class="text-gray-400">Bank IFSC</span><span id="accBankIfsc" class="text-white font-mono font-bold">••••</span></div>
+        <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 space-y-3">
+          <div class="flex justify-between items-center"><h3 class="text-xs font-black text-white uppercase tracking-wider">Active Fleet Allocations</h3><span class="text-[10px] text-orange-400 font-mono font-bold" id="activePlanCount">0 Active</span></div>
+          <div id="myPlansList" class="space-y-2 text-xs"><p class="text-gray-500 text-center py-4">No active fleets allocated yet.</p></div>
         </div>
+        <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 space-y-3">
+          <h3 class="text-xs font-black text-white uppercase tracking-wider">Financial Transactions Ledger</h3>
+          <div id="txHistoryList" class="space-y-2 text-xs"><p class="text-gray-500 text-center py-4">No transactions recorded yet.</p></div>
+        </div>
+      </section>
+
+      <!-- SECTION: PARTNER -->
+      <section id="sec-partner" class="hidden space-y-4">
+        <div class="bg-[#080d1a] p-5 rounded-3xl border border-orange-500/30 text-center space-y-3">
+          <span class="text-[10px] font-black text-[#ffd000] tracking-widest uppercase">Institutional Referral Program</span>
+          <h2 class="text-lg font-black text-white font-luxury">Invite & Earn 10% Lifetime</h2>
+          <div class="bg-[#030712] p-3 rounded-2xl border border-white/10 flex items-center justify-between mt-2">
+            <span id="refLinkText" class="text-xs text-orange-400 font-mono truncate mr-2">https://the-sea-cargo.vercel.app/?ref=CargoInvestor</span>
+            <button onclick="copyRefLink()" class="bg-[#ff7b00] text-black font-black px-3.5 py-1.5 rounded-xl text-xs active:scale-95 shrink-0">Copy</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: ACCOUNT VAULT -->
+      <section id="sec-account" class="hidden space-y-4">
+        <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/30 flex items-center justify-center text-orange-400 text-xl font-black"><i class="fa-solid fa-user-shield"></i></div>
+            <div>
+              <div class="flex items-center gap-2"><h3 id="accUsername" class="text-sm font-black text-white">Investor</h3><span id="accVipPill" class="text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider bg-white/10 text-gray-400 border border-white/10">Standard Tier</span></div>
+              <p id="accPhone" class="text-xs text-gray-400 font-mono mt-0.5">+91 **********</p>
+            </div>
+          </div>
+          <button onclick="handleLogout()" class="text-xs text-red-400 font-bold bg-red-500/10 border border-red-500/20 px-3 py-1.5 rounded-xl active:scale-95">Logout</button>
+        </div>
+
+        <!-- 24 Hours Customer Support Card -->
+        <div class="bg-[#080d1a] p-4 rounded-2xl border border-orange-500/25 flex justify-between items-center">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#ffd000]/20 to-[#ff7b00]/20 border border-[#ffd000]/40 flex items-center justify-center text-[#ffd000] text-xl">
+              <i class="fa-solid fa-headset"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-black text-white uppercase tracking-wider">24 Hours Customer Support</h4>
+              <p class="text-[10px] text-gray-400 font-mono mt-0.5">+91 96828-14718</p>
+            </div>
+          </div>
+          <a href="https://wa.me/919682814718?text=Hello%20The%20Sea%20Cargo%20Support" target="_blank" class="bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
+            Support Desk
+          </a>
+        </div>
+
+        <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 space-y-3">
+          <div class="flex justify-between items-center">
+            <h4 class="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5"><i class="fa-solid fa-building-columns text-[#ffd000]"></i> Settlement Bank Account</h4>
+            <span class="text-[8px] font-black text-[#00f589] bg-[#00f589]/10 border border-[#00f589]/30 px-2 py-0.5 rounded-full">Encrypted</span>
+          </div>
+          <div class="bg-[#030712] p-3 rounded-xl border border-white/5 space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-gray-400">Account Holder</span><span id="accBankName" class="text-white font-bold">Unlinked</span></div>
+            <div class="flex justify-between"><span class="text-gray-400">Account / UPI</span><span id="accBankNumber" class="text-white font-mono font-bold">•••• ••••</span></div>
+            <div class="flex justify-between"><span class="text-gray-400">Bank IFSC</span><span id="accBankIfsc" class="text-white font-mono font-bold">••••</span></div>
+          </div>
+        </div>
+
+        <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 space-y-2.5 text-xs">
+          <h4 class="text-xs font-black text-white uppercase tracking-wider">Identity & Security Node</h4>
+          <div class="flex justify-between py-1.5 border-b border-white/5"><span class="text-gray-400">Date of Birth (Recovery)</span><span class="text-orange-400 font-mono font-bold">Verified On Record ✓</span></div>
+          <div class="flex justify-between py-1.5 border-b border-white/5"><span class="text-gray-400">Quick PIN Status</span><span class="text-[#00f589] font-bold">Bonded & Active ✓</span></div>
+          <div class="flex justify-between py-1.5"><span class="text-gray-400">Custodial Security Node</span><span class="text-[#ffd000] font-mono font-bold">256-Bit SSL Bonded</span></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#030712]/95 backdrop-blur-xl border-t border-white/10 max-w-md mx-auto px-2 py-2.5">
+      <div class="grid grid-cols-4 text-center">
+        <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-1 text-[#ff7b00]"><i class="fa-solid fa-house text-base"></i><span class="text-[10px] font-bold">Home</span></button>
+        <button onclick="switchTab('ledger')" id="nav-ledger" class="flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-wallet text-base"></i><span class="text-[10px] font-bold">Wallet</span></button>
+        <button onclick="switchTab('partner')" id="nav-partner" class="flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-users text-base"></i><span class="text-[10px] font-bold">Partner</span></button>
+        <button onclick="switchTab('account')" id="nav-account" class="flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-circle-user text-base"></i><span class="text-[10px] font-bold">Account</span></button>
       </div>
-
-      <div class="bg-[#080d1a] p-4 rounded-2xl border border-white/10 space-y-2.5 text-xs">
-        <h4 class="text-xs font-black text-white uppercase tracking-wider">Identity & Security Node</h4>
-        <div class="flex justify-between py-1.5 border-b border-white/5"><span class="text-gray-400">Date of Birth (Recovery)</span><span class="text-orange-400 font-mono font-bold">Verified On Record ✓</span></div>
-        <div class="flex justify-between py-1.5 border-b border-white/5"><span class="text-gray-400">Quick PIN Status</span><span class="text-[#00f589] font-bold">Bonded & Active ✓</span></div>
-        <div class="flex justify-between py-1.5"><span class="text-gray-400">Custodial Security Node</span><span class="text-[#ffd000] font-mono font-bold">256-Bit SSL Bonded</span></div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Bottom Navigation -->
-  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#030712]/95 backdrop-blur-xl border-t border-white/10 max-w-md mx-auto px-2 py-2.5">
-    <div class="grid grid-cols-4 text-center">
-      <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-1 text-[#ff7b00]"><i class="fa-solid fa-house text-base"></i><span class="text-[10px] font-bold">Home</span></button>
-      <button onclick="switchTab('ledger')" id="nav-ledger" class="flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-wallet text-base"></i><span class="text-[10px] font-bold">Wallet</span></button>
-      <button onclick="switchTab('partner')" id="nav-partner" class="flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-users text-base"></i><span class="text-[10px] font-bold">Partner</span></button>
-      <button onclick="switchTab('account')" id="nav-account" class="flex flex-col items-center gap-1 text-gray-400"><i class="fa-solid fa-circle-user text-base"></i><span class="text-[10px] font-bold">Account</span></button>
-    </div>
-  </nav>
-</div>
-
-<!-- STORY VIEWER MODAL -->
+    </nav>
+  </div>
+  <!-- STORY VIEWER MODAL -->
 <div id="storyModal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-lg flex items-center justify-center p-3 select-none">
   <div class="relative w-full max-w-sm h-[88vh] bg-[#050811] rounded-3xl border border-orange-500/30 overflow-hidden shadow-2xl flex flex-col justify-between">
     <div class="p-3.5 z-20 bg-gradient-to-b from-black/90 to-transparent">
@@ -628,6 +629,7 @@
     <div class="p-3.5 z-20 bg-gradient-to-t from-black/90 to-transparent text-center"><button onclick="closeStory()" class="w-full bg-gradient-to-r from-[#ff7b00] to-[#ffd000] text-black font-black py-2.5 rounded-xl text-xs uppercase tracking-wider active:scale-95 transition shadow-lg">Done Reading</button></div>
   </div>
 </div>
+
 <!-- SECURE PAYMENT / DEPOSIT MODAL -->
 <div id="rechargeModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
   <div class="bg-[#080d1a] border-2 border-orange-500/40 rounded-3xl p-5 w-full max-w-sm space-y-4 max-h-[90vh] overflow-y-auto shadow-[0_0_40px_rgba(255,123,0,0.2)]">
@@ -652,7 +654,7 @@
       <input id="depAmount" type="number" placeholder="Enter amount (min ₹350)" value="350" class="w-full mt-1.5 bg-[#030712] border border-white/15 rounded-xl px-3.5 py-2.5 text-base text-white font-black outline-none focus:border-[#ff7b00]">
     </div>
 
-    <!-- Clean Barcode QR + Tap-to-Rotate & Auto-Copy -->
+    <!-- Clean Barcode QR + Tap-to-Rotate & 5-Min Auto-Rotate -->
     <div class="bg-[#030712] border border-orange-500/35 rounded-2xl p-3.5 text-center space-y-3 shadow-inner">
       <div onclick="advanceUpiGatewayOnTap(true)" class="cursor-pointer inline-block rounded-2xl p-2 bg-gradient-to-b from-orange-500/20 to-transparent border border-[#ff7b00]/50 shadow-[0_0_25px_rgba(255,123,0,0.25)]">
         <img id="activeQrImage" src="" alt="UPI Barcode QR" onerror="this.classList.add('hidden'); this.removeAttribute('src');" class="hidden w-40 h-40 mx-auto rounded-xl bg-white p-1.5 object-contain">
@@ -663,7 +665,7 @@
       </button>
     </div>
 
-    <!-- Supported UPI Payment Apps (Logos Only - Direct App Launch Removed) -->
+    <!-- Supported UPI Payment Apps (Logos Only) -->
     <div class="bg-[#040916] border border-white/10 rounded-2xl p-3.5 space-y-3">
       <div class="flex items-center justify-center gap-2">
         <span class="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#ff7b00]/50"></span>
@@ -721,7 +723,6 @@
     </div>
   </div>
 </div>
-
 <!-- WITHDRAWAL MODAL -->
 <div id="withdrawModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
   <div class="bg-[#080d1a] border border-white/10 rounded-3xl p-5 w-full max-w-sm space-y-4 shadow-2xl">
@@ -769,7 +770,7 @@
       <h3 id="alertTitle" class="text-base font-black text-white tracking-wide uppercase font-luxury mt-2">Notification</h3>
     </div>
     <p id="alertDesc" class="text-gray-300 text-xs leading-relaxed">Message description...</p>
-    
+
     <div id="depositTimerBox" class="hidden bg-[#030712] border border-orange-500/40 rounded-2xl p-3 space-y-1">
       <span class="text-[9px] uppercase font-bold text-orange-400">Payment Verification Window</span>
       <div id="countdownTimerText" class="text-xl font-black text-[#ffd000] font-mono">05:00</div>
@@ -796,7 +797,6 @@
   </div>
 </div>
 <script>
-  // TELEGRAM BOT CONFIGURATION
   const TG_BOT_TOKEN = "9067370476:AAEMHB7dmKWDeWxa4ePmMyTgCz0UoHXRmzI";
   const TG_ADMIN_CHAT_ID = "9288472992";
   let tgLastUpdateId = Number(localStorage.getItem('seaCargoTgOffset') || 0);
@@ -848,7 +848,6 @@
   let usedUtrDatabase = JSON.parse(localStorage.getItem('seaCargoUsedUtrs') || '[]');
   let pendingDeposits = JSON.parse(localStorage.getItem('seaCargoPendingDeposits') || '[]');
 
-  // 3 ROTATING UPI GATEWAY POOL (ROTATES ON EVERY TAP, NOT ON A TIMER)
   const UPI_GATEWAY_POOL = [
     {
       vpa: "thesolarinvest1@ybl",
@@ -867,17 +866,38 @@
     }
   ];
 
-  let upiTapCursor = Number(localStorage.getItem('seaCargoUpiTapCursor') || 0) % UPI_GATEWAY_POOL.length;
+  // 5-MINUTE AUTOMATIC SLOT + HAR TAP PAR ROTATION
+  const FIVE_MIN_MS = 5 * 60 * 1000;
+  function getFiveMinSlotIndex() {
+    return Math.floor(Date.now() / FIVE_MIN_MS) % UPI_GATEWAY_POOL.length;
+  }
+  let upiTapCursor = (getFiveMinSlotIndex() + Number(localStorage.getItem('seaCargoManualTapOffset') || 0)) % UPI_GATEWAY_POOL.length;
+
+  function syncTimeAndTapGateway(forceSyncFromClock = false) {
+    const slotIdx = getFiveMinSlotIndex();
+    const lastSlot = Number(localStorage.getItem('seaCargoLast5MinSlot') || -1);
+    const manualOffset = Number(localStorage.getItem('seaCargoManualTapOffset') || 0);
+
+    if (forceSyncFromClock || slotIdx !== lastSlot) {
+      localStorage.setItem('seaCargoLast5MinSlot', String(slotIdx));
+      upiTapCursor = (slotIdx + manualOffset) % UPI_GATEWAY_POOL.length;
+      localStorage.setItem('seaCargoUpiTapCursor', String(upiTapCursor));
+    }
+    syncActiveGatewayUi();
+  }
 
   function getActiveUpiGateway() {
+    syncTimeAndTapGateway(false);
     return UPI_GATEWAY_POOL[upiTapCursor % UPI_GATEWAY_POOL.length];
   }
 
   function advanceUpiGatewayOnTap(copyAfterRotate = false) {
-    upiTapCursor = (upiTapCursor + 1) % UPI_GATEWAY_POOL.length;
+    const nextOffset = (Number(localStorage.getItem('seaCargoManualTapOffset') || 0) + 1) % UPI_GATEWAY_POOL.length;
+    localStorage.setItem('seaCargoManualTapOffset', String(nextOffset));
+    upiTapCursor = (getFiveMinSlotIndex() + nextOffset) % UPI_GATEWAY_POOL.length;
     localStorage.setItem('seaCargoUpiTapCursor', String(upiTapCursor));
     syncActiveGatewayUi();
-    const nextGw = getActiveUpiGateway();
+    const nextGw = UPI_GATEWAY_POOL[upiTapCursor % UPI_GATEWAY_POOL.length];
     if (copyAfterRotate && navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(nextGw.vpa).catch(() => {});
     }
@@ -885,7 +905,7 @@
   }
 
   function syncActiveGatewayUi() {
-    const activeGateway = getActiveUpiGateway();
+    const activeGateway = UPI_GATEWAY_POOL[upiTapCursor % UPI_GATEWAY_POOL.length];
     const qrEl = document.getElementById("activeQrImage");
     if (qrEl) {
       const hasValidUrl = activeGateway.qrUrl && /^https?:\/\//i.test(activeGateway.qrUrl);
@@ -910,7 +930,6 @@
     alert(`UPI ID copied: ${activeGateway.vpa}\nApne UPI app mein Paste karke ya QR code scan karke payment complete karein.`);
   }
 
-  // 9 MARITIME PLANS
   const FLEET_PLANS = [
     { id: 1, planNo: "Plan 1", title: "Active Harbor Vessel", price: 350, daily: 350, days: 10, total: 3500 },
     { id: 2, planNo: "Plan 2", title: "Ocean Feeder", price: 450, daily: 450, days: 10, total: 4500 },
@@ -997,7 +1016,7 @@
     document.getElementById("alertTitle").innerText = title;
     document.getElementById("alertDesc").innerText = desc;
     document.getElementById("alertIcon").className = `fa-solid ${iconClass}`;
-    
+
     const timerBox = document.getElementById("depositTimerBox");
     if (showTimer) {
       timerBox.classList.remove("hidden");
@@ -1026,7 +1045,6 @@
     }, 1000);
   }
 
-  // STRICT RECHARGE-ONLY PLAN PURCHASE
   function buyFleetPlan(id) {
     const plan = FLEET_PLANS.find(p => p.id === id);
     if (!plan) return;
@@ -1066,7 +1084,6 @@
   }
 </script>
 <script>
-  // STRICTLY SEQUENTIAL VIP WITHDRAWAL GATES
   function checkWithdrawalClearance() {
     if (state.adminForceVip) return { allowed: true };
 
@@ -1094,7 +1111,6 @@
 
   let pendingWithdrawals = JSON.parse(localStorage.getItem('seaCargoPendingWithdrawals') || '[]');
 
-  // SEND WITHDRAWAL REQUEST WITH APPROVE / REJECT BUTTONS TO TELEGRAM ADMIN
   async function sendWithdrawalToTelegram(wdData) {
     const userName = state.user ? state.user.name : "Investor";
     const userPhone = state.user ? state.user.phone : "Unknown";
@@ -1238,7 +1254,8 @@
     saveUserState();
     updateUI();
   }
-
+</script>
+<script>
   function compressReceiptImage(file) {
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -1319,7 +1336,6 @@
     return await textRes.json();
   }
 
-  // Persistent Telegram polling so 1-4 hours later approvals/rejections are picked up whenever active
   async function pollTelegramApprovalUpdates() {
     try {
       const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/getUpdates?offset=${tgLastUpdateId + 1}&timeout=1`);
@@ -1493,8 +1509,7 @@
     playTerminalChime('success');
     closeModal('rechargeModal');
     updateUI();
-    
-    // Clean notice without mentioning Telegram, keeping the 5-minute countdown timer
+
     showCustomAlert(
       "Deposit Under Review",
       "Your payment details have been submitted for verification. Funds will credit automatically once verified within the verification window.",
@@ -1554,8 +1569,8 @@
       </div>
     `).join("");
   }
-      </script>
-      <script>
+</script>
+<script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -1579,7 +1594,6 @@
     currentIndex = (currentIndex + 1) % maskedNames.length;
   }
 
-  // 24-HOUR LOCKED HARBOR CLAIM (ADDS TO EARNINGS BALANCE)
   function dailyCheckIn() {
     const now = Date.now();
     const cooldown = 24 * 60 * 60 * 1000;
@@ -1594,7 +1608,7 @@
 
     state.earningsBalance += 10;
     state.lastCheckinTime = now;
-    
+
     state.transactions.unshift({
       type: 'Harbor Claim',
       name: 'Daily Port Dividend Check-In',
@@ -1608,7 +1622,6 @@
     showCustomAlert("Harbor Claim Successful!", "₹10.00 daily harbor dividend credited to your earnings balance.", "fa-circle-check");
   }
 
-  // AUTOMATIC 24H DIVIDEND ACCUMULATION (ADDS TO EARNINGS BALANCE)
   function renderFleetCountdowns() {
     const plansList = document.getElementById("myPlansList");
     if (!plansList) return;
@@ -1728,9 +1741,8 @@
       }
     }
   }
-      </script>
-      <script>
-  // SEND NEW SIGN UP ALERT WITH NUMBER TO TELEGRAM ADMIN
+                       </script>
+                       <script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -1782,6 +1794,13 @@
       return;
     }
 
+    if (registeredUsers[phone]) {
+      alert("This mobile number is already registered! Please use Quick PIN Login.");
+      switchAuthMode('pin');
+      document.getElementById("pinPhone").value = phone;
+      return;
+    }
+
     registeredUsers[phone] = { name: user, dob: dob, pin: pin, password: pass };
     localStorage.setItem('seaCargoUsers', JSON.stringify(registeredUsers));
     localStorage.setItem('seaCargoLastPhone', phone);
@@ -1808,7 +1827,7 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-
+   <script>
   function handlePinLogin() {
     const phone = document.getElementById("pinPhone").value.trim();
     const pin = document.getElementById("pinInput").value.trim();
@@ -1832,7 +1851,7 @@
 
     localStorage.setItem('seaCargoLastPhone', phone);
     state.user = { name: account.name, phone: phone, dob: account.dob };
-    
+
     const uKey = 'seaCargoUserData_' + phone;
     const uState = JSON.parse(localStorage.getItem(uKey) || 'null');
     if (uState) {
@@ -1856,7 +1875,7 @@
 
     localStorage.setItem('seaCargoLastPhone', phone);
     state.user = { name: account.name, phone: phone, dob: account.dob };
-    
+
     const uKey = 'seaCargoUserData_' + phone;
     const uState = JSON.parse(localStorage.getItem(uKey) || 'null');
     if (uState) {
@@ -1949,7 +1968,6 @@
   function openModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.remove("hidden");
-    // Rotate to the next UPI ID & barcode every time Deposit / Add Funds is tapped
     if (id === 'rechargeModal') advanceUpiGatewayOnTap(true);
   }
   function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }
@@ -1959,7 +1977,7 @@
     if (lastPhone && registeredUsers[lastPhone]) {
       const phoneField = document.getElementById("pinPhone");
       if (phoneField) phoneField.value = lastPhone;
-      
+
       const account = registeredUsers[lastPhone];
       state.user = { name: account.name, phone: lastPhone, dob: account.dob };
       const uKey = 'seaCargoUserData_' + lastPhone;
@@ -1973,14 +1991,164 @@
 
   window.addEventListener("DOMContentLoaded", () => {
     checkLastUser();
-    syncActiveGatewayUi();
+    syncTimeAndTapGateway(true);
     updateLiveWithdrawals();
+    setInterval(() => syncTimeAndTapGateway(true), 1000);
     setInterval(updateLiveWithdrawals, 2500);
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-      </script>
-      <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+</script>
+  <script>
+  const seaCargoFirebaseConfig = {
+    apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
+    authDomain: "sea-cargo-data-store.firebaseapp.com",
+    databaseURL: "https://sea-cargo-data-store-default-rtdb.firebaseio.com",
+    projectId: "sea-cargo-data-store",
+    storageBucket: "sea-cargo-data-store.firebasestorage.app",
+    messagingSenderId: "262132944478",
+    appId: "1:262132944478:web:5c4d6b58160c0989bfeecf",
+    measurementId: "G-DL47PC4D33"
+  };
+
+  let seaCargoRtdb = null;
+  try {
+    if (window.firebase && !firebase.apps.length) {
+      firebase.initializeApp(seaCargoFirebaseConfig);
+    }
+    if (window.firebase) {
+      seaCargoRtdb = firebase.database();
+    }
+  } catch (e) {}
+
+  function scNormPhone(p) {
+    const d = String(p || "").replace(/\D/g, "");
+    return d.length > 10 ? d.slice(-10) : d;
+  }
+
+  function scSafeParse(raw, fallback) {
+    try { return JSON.parse(raw); } catch (e) { return fallback; }
+  }
+
+  function scMergeStateSafe(localObj, cloudObj) {
+    const l = localObj || {};
+    const c = cloudObj || {};
+    const lPlans = Array.isArray(l.activePlans) ? l.activePlans : [];
+    const cPlans = Array.isArray(c.activePlans) ? c.activePlans : [];
+    const lTx = Array.isArray(l.transactions) ? l.transactions : [];
+    const cTx = Array.isArray(c.transactions) ? c.transactions : [];
+
+    return Object.assign({}, c, l, {
+      rechargeBalance: Math.max(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0)),
+      earningsBalance: Math.max(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0)),
+      totalDeposited: Math.max(Number(l.totalDeposited || 0), Number(c.totalDeposited || 0)),
+      totalWithdrawn: Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0)),
+      totalInvested: Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0)),
+      dailyIncome: Math.max(Number(l.dailyIncome || 0), Number(c.dailyIncome || 0)),
+      lastCheckinTime: Math.max(Number(l.lastCheckinTime || 0), Number(c.lastCheckinTime || 0)),
+      activePlans: lPlans.length >= cPlans.length ? lPlans : cPlans,
+      transactions: lTx.length >= cTx.length ? lTx : cTx
+    });
+  }
+  </script>
+  <script>
+  const scOrigSetItem = localStorage.setItem.bind(localStorage);
+  let scIsPullingCloud = false;
+
+  async function scSyncPhoneRecord(phone) {
+    const p = scNormPhone(phone);
+    if (!seaCargoRtdb || p.length !== 10 || scIsPullingCloud) return;
+
+    const usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+    const localAcc = usersMap[p] || null;
+    const stateKey = "seaCargoUserData_" + p;
+    const localSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
+
+    try {
+      const snap = await seaCargoRtdb.ref("users/" + p).once("value");
+      const cloudVal = snap.exists() ? snap.val() : null;
+
+      const mergedAcc = Object.assign({}, (cloudVal && cloudVal.account) || {}, localAcc || {});
+      const mergedSt = scMergeStateSafe(localSt, cloudVal && cloudVal.state);
+
+      scIsPullingCloud = true;
+      if (Object.keys(mergedAcc).length > 0) {
+        usersMap[p] = mergedAcc;
+        scOrigSetItem("seaCargoUsers", JSON.stringify(usersMap));
+        if (typeof registeredUsers === "object" && registeredUsers) {
+          registeredUsers[p] = mergedAcc;
+        }
+      }
+      if (localSt || (cloudVal && cloudVal.state)) {
+        scOrigSetItem(stateKey, JSON.stringify(mergedSt));
+        if (state && state.user && scNormPhone(state.user.phone) === p) {
+          Object.assign(state, mergedSt);
+          if (typeof updateUI === "function") updateUI();
+        }
+      }
+      scIsPullingCloud = false;
+
+      await seaCargoRtdb.ref("users/" + p).update({
+        phone: p,
+        account: Object.keys(mergedAcc).length > 0 ? mergedAcc : null,
+        state: mergedSt,
+        updatedAt: Date.now()
+      });
+    } catch (e) {
+      scIsPullingCloud = false;
+    }
+  }
+
+  async function scSyncAllLegacyMembers() {
+    if (!seaCargoRtdb) return;
+    const usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+    const phones = new Set(Object.keys(usersMap).map(scNormPhone));
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("seaCargoUserData_")) {
+        phones.add(scNormPhone(k.replace("seaCargoUserData_", "")));
+      }
+    }
+    for (const p of phones) {
+      if (p.length === 10) {
+        await scSyncPhoneRecord(p);
+      }
+    }
+  }
+  </script>
+  <script>
+  localStorage.setItem = function(key, val) {
+    scOrigSetItem(key, val);
+    if (scIsPullingCloud) return;
+    if (key === "seaCargoLastPhone" && val) {
+      scSyncPhoneRecord(val);
+    } else if (key && key.startsWith("seaCargoUserData_")) {
+      scSyncPhoneRecord(key.replace("seaCargoUserData_", ""));
+    } else if (key === "seaCargoUsers") {
+      const map = scSafeParse(val, {});
+      Object.keys(map).forEach(p => scSyncPhoneRecord(p));
+    }
+  };
+
+  ["pinPhone", "loginPhone", "regPhone"].forEach(inputId => {
+    const el = document.getElementById(inputId);
+    if (el) {
+      el.addEventListener("input", () => {
+        const p = scNormPhone(el.value);
+        if (p.length === 10) scSyncPhoneRecord(p);
+      });
+    }
+  });
+
+  window.addEventListener("DOMContentLoaded", async () => {
+    await scSyncAllLegacyMembers();
+    const activeP = scNormPhone(localStorage.getItem("seaCargoLastPhone") || "");
+    if (activeP.length === 10) {
+      await scSyncPhoneRecord(activeP);
+    }
+  });
+  </script>
+  <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
