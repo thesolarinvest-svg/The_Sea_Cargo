@@ -1741,8 +1741,8 @@
       }
     }
   }
-                       </script>
-                       <script>
+</script>
+<script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -1784,7 +1784,7 @@
 
   async function handleRegister() {
     const user = document.getElementById("regUser").value.trim();
-    const phone = document.getElementById("regPhone").value.trim();
+    const phone = String(document.getElementById("regPhone").value || "").replace(/\D/g, "").slice(-10);
     const dob = document.getElementById("regDob").value;
     const pin = document.getElementById("regPin").value.trim();
     const pass = document.getElementById("regPass").value.trim();
@@ -1827,57 +1827,226 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-   <script>
-  function handlePinLogin() {
-    const phone = document.getElementById("pinPhone").value.trim();
-    const pin = document.getElementById("pinInput").value.trim();
+</script>
+<script>
+  const seaCargoFirebaseConfig = {
+    apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
+    authDomain: "sea-cargo-data-store.firebaseapp.com",
+    databaseURL: "https://sea-cargo-data-store-default-rtdb.firebaseio.com",
+    projectId: "sea-cargo-data-store",
+    storageBucket: "sea-cargo-data-store.firebasestorage.app",
+    messagingSenderId: "262132944478",
+    appId: "1:262132944478:web:5c4d6b58160c0989bfeecf",
+    measurementId: "G-DL47PC4D33"
+  };
+
+  let seaCargoRtdb = null;
+  try {
+    if (window.firebase && !firebase.apps.length) {
+      firebase.initializeApp(seaCargoFirebaseConfig);
+    }
+    if (window.firebase) {
+      seaCargoRtdb = firebase.database();
+    }
+  } catch (e) {}
+
+  function scNormPhone(p) {
+    const d = String(p || "").replace(/\D/g, "");
+    return d.length > 10 ? d.slice(-10) : d;
+  }
+
+  function scSafeParse(raw, fallback) {
+    try { return JSON.parse(raw); } catch (e) { return fallback; }
+  }
+
+  function scMergeStateSafe(localObj, cloudObj) {
+    const l = localObj || {};
+    const c = cloudObj || {};
+    const lPlans = Array.isArray(l.activePlans) ? l.activePlans : [];
+    const cPlans = Array.isArray(c.activePlans) ? c.activePlans : [];
+    const lTx = Array.isArray(l.transactions) ? l.transactions : [];
+    const cTx = Array.isArray(c.transactions) ? c.transactions : [];
+
+    return Object.assign({}, c, l, {
+      rechargeBalance: Math.max(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0)),
+      earningsBalance: Math.max(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0)),
+      totalDeposited: Math.max(Number(l.totalDeposited || 0), Number(c.totalDeposited || 0)),
+      totalWithdrawn: Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0)),
+      totalInvested: Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0)),
+      dailyIncome: Math.max(Number(l.dailyIncome || 0), Number(c.dailyIncome || 0)),
+      lastCheckinTime: Math.max(Number(l.lastCheckinTime || 0), Number(c.lastCheckinTime || 0)),
+      activePlans: lPlans.length >= cPlans.length ? lPlans : cPlans,
+      transactions: lTx.length >= cTx.length ? lTx : cTx
+    });
+  }
+
+  const scOrigSetItem = localStorage.setItem.bind(localStorage);
+  let scIsPullingCloud = false;
+
+  async function scPullAndMergePhone(phone) {
+    const p = scNormPhone(phone);
+    if (!seaCargoRtdb || p.length !== 10 || scIsPullingCloud) return null;
+    try {
+      const snap = await seaCargoRtdb.ref("users/" + p).once("value");
+      if (!snap.exists()) return null;
+      const cloudVal = snap.val() || {};
+
+      const usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+      const localAcc = usersMap[p] || null;
+      const stateKey = "seaCargoUserData_" + p;
+      const localSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
+
+      const mergedAcc = Object.assign({}, (cloudVal && cloudVal.account) || {}, localAcc || {});
+      const mergedSt = scMergeStateSafe(localSt, cloudVal && cloudVal.state);
+
+      scIsPullingCloud = true;
+      if (Object.keys(mergedAcc).length > 0) {
+        usersMap[p] = mergedAcc;
+        scOrigSetItem("seaCargoUsers", JSON.stringify(usersMap));
+        if (typeof registeredUsers === "object" && registeredUsers) {
+          registeredUsers[p] = mergedAcc;
+        }
+      }
+      if (localSt || (cloudVal && cloudVal.state)) {
+        scOrigSetItem(stateKey, JSON.stringify(mergedSt));
+        if (state && state.user && scNormPhone(state.user.phone) === p) {
+          normalizeUserState(mergedSt);
+          Object.assign(state, mergedSt);
+          if (typeof updateUI === "function") updateUI();
+        }
+      }
+      scIsPullingCloud = false;
+
+      return Object.keys(mergedAcc).length > 0 ? mergedAcc : null;
+    } catch (e) {
+      scIsPullingCloud = false;
+      return null;
+    }
+  }
+
+  async function scSyncPhoneRecord(phone) {
+    const p = scNormPhone(phone);
+    if (!seaCargoRtdb || p.length !== 10 || scIsPullingCloud) return;
+
+    const usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+    const localAcc = usersMap[p] || null;
+    const stateKey = "seaCargoUserData_" + p;
+    const localSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
+
+    try {
+      const snap = await seaCargoRtdb.ref("users/" + p).once("value");
+      const cloudVal = snap.exists() ? snap.val() : null;
+
+      const mergedAcc = Object.assign({}, (cloudVal && cloudVal.account) || {}, localAcc || {});
+      const mergedSt = scMergeStateSafe(localSt, cloudVal && cloudVal.state);
+
+      scIsPullingCloud = true;
+      if (Object.keys(mergedAcc).length > 0) {
+        usersMap[p] = mergedAcc;
+        scOrigSetItem("seaCargoUsers", JSON.stringify(usersMap));
+        if (typeof registeredUsers === "object" && registeredUsers) {
+          registeredUsers[p] = mergedAcc;
+        }
+      }
+      if (localSt || (cloudVal && cloudVal.state)) {
+        scOrigSetItem(stateKey, JSON.stringify(mergedSt));
+      }
+      scIsPullingCloud = false;
+
+      await seaCargoRtdb.ref("users/" + p).update({
+        phone: p,
+        account: Object.keys(mergedAcc).length > 0 ? mergedAcc : null,
+        state: mergedSt,
+        updatedAt: Date.now()
+      });
+    } catch (e) {
+      scIsPullingCloud = false;
+    }
+  }
+
+  async function scSyncAllLegacyMembers() {
+    if (!seaCargoRtdb) return;
+    const usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+    const phones = new Set(Object.keys(usersMap).map(scNormPhone));
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("seaCargoUserData_")) {
+        phones.add(scNormPhone(k.replace("seaCargoUserData_", "")));
+      }
+    }
+    for (const p of phones) {
+      if (p.length === 10) {
+        await scSyncPhoneRecord(p);
+      }
+    }
+  }
+
+  window.handlePinLogin = async function() {
+    const phoneEl = document.getElementById("pinPhone");
+    const pinEl = document.getElementById("pinInput");
+    const phone = scNormPhone(phoneEl ? phoneEl.value : "");
+    const pin = String((pinEl ? pinEl.value : "") || "").trim();
 
     if (phone.length !== 10 || pin.length !== 4) {
       alert("Please enter registered 10-digit mobile number and 4-digit PIN.");
       return;
     }
 
-    const account = registeredUsers[phone];
+    let usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+    let account = usersMap[phone] || (typeof registeredUsers === "object" && registeredUsers[phone]) || null;
+
+    if (!account || String(account.pin || "").trim() !== pin) {
+      const cloudAcc = await scPullAndMergePhone(phone);
+      if (cloudAcc) account = cloudAcc;
+    }
+
     if (!account) {
-      alert("Account not found. Please click 'New Sign Up' first.");
-      switchAuthMode('signup');
+      alert("Account not found for +91 " + phone + ". Please check number or click 'New Sign Up'.");
       return;
     }
 
-    if (account.pin !== pin) {
+    if (String(account.pin || "").trim() !== pin) {
       alert("Incorrect PIN! If forgotten, click 'Forgot PIN? Verify DOB'.");
       return;
     }
 
-    localStorage.setItem('seaCargoLastPhone', phone);
-    state.user = { name: account.name, phone: phone, dob: account.dob };
+    localStorage.setItem("seaCargoLastPhone", phone);
+    const savedSt = scSafeParse(localStorage.getItem("seaCargoUserData_" + phone) || "null", null);
 
-    const uKey = 'seaCargoUserData_' + phone;
-    const uState = JSON.parse(localStorage.getItem(uKey) || 'null');
-    if (uState) {
-      normalizeUserState(uState);
-      Object.assign(state, uState);
+    state.user = { name: account.name || "Investor", phone: phone, dob: account.dob || "" };
+    if (savedSt) {
+      normalizeUserState(savedSt);
+      Object.assign(state, savedSt);
     }
+    saveUserState();
+    await scSyncPhoneRecord(phone);
 
     playTerminalChime('success');
     startApp();
-  }
+  };
+</script>
+<script>
+  window.handlePasswordLogin = async function() {
+    const phone = scNormPhone(document.getElementById("loginPhone").value);
+    const pass = String(document.getElementById("loginPass").value || "").trim();
 
-  function handlePasswordLogin() {
-    const phone = document.getElementById("loginPhone").value.trim();
-    const pass = document.getElementById("loginPass").value.trim();
-    const account = registeredUsers[phone];
+    let usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+    let account = usersMap[phone] || (typeof registeredUsers === "object" && registeredUsers[phone]) || null;
 
-    if (!account || account.password !== pass) {
+    if (!account || String(account.password || "").trim() !== pass) {
+      const cloudAcc = await scPullAndMergePhone(phone);
+      if (cloudAcc) account = cloudAcc;
+    }
+
+    if (!account || String(account.password || "").trim() !== pass) {
       alert("Invalid mobile number or master password!");
       return;
     }
 
     localStorage.setItem('seaCargoLastPhone', phone);
     state.user = { name: account.name, phone: phone, dob: account.dob };
-
     const uKey = 'seaCargoUserData_' + phone;
-    const uState = JSON.parse(localStorage.getItem(uKey) || 'null');
+    const uState = scSafeParse(localStorage.getItem(uKey) || "null", null);
     if (uState) {
       normalizeUserState(uState);
       Object.assign(state, uState);
@@ -1885,36 +2054,44 @@
 
     playTerminalChime('success');
     startApp();
-  }
+  };
 
-  function handleDobPinReset() {
-    const phone = document.getElementById("recPhone").value.trim();
+  window.handleDobPinReset = async function() {
+    const phone = scNormPhone(document.getElementById("recPhone").value);
     const dob = document.getElementById("recDob").value;
     const newPin = document.getElementById("recNewPin").value.trim();
 
-    const account = registeredUsers[phone];
+    let usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+    let account = usersMap[phone] || (typeof registeredUsers === "object" && registeredUsers[phone]) || null;
+    if (!account) {
+      const cloudAcc = await scPullAndMergePhone(phone);
+      if (cloudAcc) account = cloudAcc;
+    }
+
     if (!account) {
       alert("Security Rejection: Unregistered mobile number.");
       return;
     }
-
     if (account.dob !== dob) {
       alert("Identity Match Failure: The Date of Birth does not match account records!");
       return;
     }
-
     if (newPin.length !== 4) {
       alert("Please enter a valid 4-digit PIN.");
       return;
     }
 
     account.pin = newPin;
-    localStorage.setItem('seaCargoUsers', JSON.stringify(registeredUsers));
+    usersMap[phone] = account;
+    registeredUsers[phone] = account;
+    localStorage.setItem('seaCargoUsers', JSON.stringify(usersMap));
+    await scSyncPhoneRecord(phone);
+
     playTerminalChime('success');
     alert("Identity Verified! Your 4-Digit PIN has been updated. Please log in.");
     closeModal('dobRecoveryModal');
     switchAuthMode('pin');
-  }
+  };
 
   function handleLogout() {
     saveUserState();
@@ -1973,15 +2150,16 @@
   function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.add("hidden"); }
 
   function checkLastUser() {
-    const lastPhone = localStorage.getItem('seaCargoLastPhone');
-    if (lastPhone && registeredUsers[lastPhone]) {
+    const lastPhone = scNormPhone(localStorage.getItem('seaCargoLastPhone') || "");
+    const usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+    if (lastPhone && usersMap[lastPhone]) {
       const phoneField = document.getElementById("pinPhone");
       if (phoneField) phoneField.value = lastPhone;
 
-      const account = registeredUsers[lastPhone];
+      const account = usersMap[lastPhone];
       state.user = { name: account.name, phone: lastPhone, dob: account.dob };
       const uKey = 'seaCargoUserData_' + lastPhone;
-      const uState = JSON.parse(localStorage.getItem(uKey) || 'null');
+      const uState = scSafeParse(localStorage.getItem(uKey) || "null", null);
       if (uState) {
         normalizeUserState(uState);
         Object.assign(state, uState);
@@ -1989,134 +2167,6 @@
     }
   }
 
-  window.addEventListener("DOMContentLoaded", () => {
-    checkLastUser();
-    syncTimeAndTapGateway(true);
-    updateLiveWithdrawals();
-    setInterval(() => syncTimeAndTapGateway(true), 1000);
-    setInterval(updateLiveWithdrawals, 2500);
-    setInterval(renderFleetCountdowns, 1000);
-    setInterval(pollTelegramApprovalUpdates, 3000);
-  });
-</script>
-  <script>
-  const seaCargoFirebaseConfig = {
-    apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
-    authDomain: "sea-cargo-data-store.firebaseapp.com",
-    databaseURL: "https://sea-cargo-data-store-default-rtdb.firebaseio.com",
-    projectId: "sea-cargo-data-store",
-    storageBucket: "sea-cargo-data-store.firebasestorage.app",
-    messagingSenderId: "262132944478",
-    appId: "1:262132944478:web:5c4d6b58160c0989bfeecf",
-    measurementId: "G-DL47PC4D33"
-  };
-
-  let seaCargoRtdb = null;
-  try {
-    if (window.firebase && !firebase.apps.length) {
-      firebase.initializeApp(seaCargoFirebaseConfig);
-    }
-    if (window.firebase) {
-      seaCargoRtdb = firebase.database();
-    }
-  } catch (e) {}
-
-  function scNormPhone(p) {
-    const d = String(p || "").replace(/\D/g, "");
-    return d.length > 10 ? d.slice(-10) : d;
-  }
-
-  function scSafeParse(raw, fallback) {
-    try { return JSON.parse(raw); } catch (e) { return fallback; }
-  }
-
-  function scMergeStateSafe(localObj, cloudObj) {
-    const l = localObj || {};
-    const c = cloudObj || {};
-    const lPlans = Array.isArray(l.activePlans) ? l.activePlans : [];
-    const cPlans = Array.isArray(c.activePlans) ? c.activePlans : [];
-    const lTx = Array.isArray(l.transactions) ? l.transactions : [];
-    const cTx = Array.isArray(c.transactions) ? c.transactions : [];
-
-    return Object.assign({}, c, l, {
-      rechargeBalance: Math.max(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0)),
-      earningsBalance: Math.max(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0)),
-      totalDeposited: Math.max(Number(l.totalDeposited || 0), Number(c.totalDeposited || 0)),
-      totalWithdrawn: Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0)),
-      totalInvested: Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0)),
-      dailyIncome: Math.max(Number(l.dailyIncome || 0), Number(c.dailyIncome || 0)),
-      lastCheckinTime: Math.max(Number(l.lastCheckinTime || 0), Number(c.lastCheckinTime || 0)),
-      activePlans: lPlans.length >= cPlans.length ? lPlans : cPlans,
-      transactions: lTx.length >= cTx.length ? lTx : cTx
-    });
-  }
-  </script>
-  <script>
-  const scOrigSetItem = localStorage.setItem.bind(localStorage);
-  let scIsPullingCloud = false;
-
-  async function scSyncPhoneRecord(phone) {
-    const p = scNormPhone(phone);
-    if (!seaCargoRtdb || p.length !== 10 || scIsPullingCloud) return;
-
-    const usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
-    const localAcc = usersMap[p] || null;
-    const stateKey = "seaCargoUserData_" + p;
-    const localSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
-
-    try {
-      const snap = await seaCargoRtdb.ref("users/" + p).once("value");
-      const cloudVal = snap.exists() ? snap.val() : null;
-
-      const mergedAcc = Object.assign({}, (cloudVal && cloudVal.account) || {}, localAcc || {});
-      const mergedSt = scMergeStateSafe(localSt, cloudVal && cloudVal.state);
-
-      scIsPullingCloud = true;
-      if (Object.keys(mergedAcc).length > 0) {
-        usersMap[p] = mergedAcc;
-        scOrigSetItem("seaCargoUsers", JSON.stringify(usersMap));
-        if (typeof registeredUsers === "object" && registeredUsers) {
-          registeredUsers[p] = mergedAcc;
-        }
-      }
-      if (localSt || (cloudVal && cloudVal.state)) {
-        scOrigSetItem(stateKey, JSON.stringify(mergedSt));
-        if (state && state.user && scNormPhone(state.user.phone) === p) {
-          Object.assign(state, mergedSt);
-          if (typeof updateUI === "function") updateUI();
-        }
-      }
-      scIsPullingCloud = false;
-
-      await seaCargoRtdb.ref("users/" + p).update({
-        phone: p,
-        account: Object.keys(mergedAcc).length > 0 ? mergedAcc : null,
-        state: mergedSt,
-        updatedAt: Date.now()
-      });
-    } catch (e) {
-      scIsPullingCloud = false;
-    }
-  }
-
-  async function scSyncAllLegacyMembers() {
-    if (!seaCargoRtdb) return;
-    const usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
-    const phones = new Set(Object.keys(usersMap).map(scNormPhone));
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith("seaCargoUserData_")) {
-        phones.add(scNormPhone(k.replace("seaCargoUserData_", "")));
-      }
-    }
-    for (const p of phones) {
-      if (p.length === 10) {
-        await scSyncPhoneRecord(p);
-      }
-    }
-  }
-  </script>
-  <script>
   localStorage.setItem = function(key, val) {
     scOrigSetItem(key, val);
     if (scIsPullingCloud) return;
@@ -2130,25 +2180,22 @@
     }
   };
 
-  ["pinPhone", "loginPhone", "regPhone"].forEach(inputId => {
-    const el = document.getElementById(inputId);
-    if (el) {
-      el.addEventListener("input", () => {
-        const p = scNormPhone(el.value);
-        if (p.length === 10) scSyncPhoneRecord(p);
-      });
-    }
-  });
-
   window.addEventListener("DOMContentLoaded", async () => {
+    checkLastUser();
+    syncTimeAndTapGateway(true);
+    updateLiveWithdrawals();
     await scSyncAllLegacyMembers();
     const activeP = scNormPhone(localStorage.getItem("seaCargoLastPhone") || "");
     if (activeP.length === 10) {
-      await scSyncPhoneRecord(activeP);
+      await scPullAndMergePhone(activeP);
     }
+    setInterval(() => syncTimeAndTapGateway(true), 1000);
+    setInterval(updateLiveWithdrawals, 2500);
+    setInterval(renderFleetCountdowns, 1000);
+    setInterval(pollTelegramApprovalUpdates, 3000);
   });
-  </script>
-  <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+</script>
+<!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
