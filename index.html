@@ -818,6 +818,34 @@
     lastCheckinTime: 0
   };
 
+  const FLEET_PLANS = [
+    { id: 1, planNo: "Plan 1", title: "Active Harbor Vessel", price: 350, daily: 350, days: 10, total: 3500, img: "https://i.ibb.co/SXWvYtN3/file-0000000016c88208aeb76faf8cda64a8.png" },
+    { id: 2, planNo: "Plan 2", title: "Ocean Feeder", price: 450, daily: 450, days: 10, total: 4500, img: "https://i.ibb.co/FkWf9jhT/file-00000000a8748208a42ad1212440a40e.png" },
+    { id: 3, planNo: "Plan 3", title: "Offshore Carrier", price: 500, daily: 500, days: 10, total: 5000, img: "https://i.ibb.co/Y74NWMrp/file-000000008e7882118eb69c525667c070.png" },
+    { id: 4, planNo: "Plan 4", title: "Deep-Sea Fleet", price: 700, daily: 750, days: 10, total: 7500, img: "https://i.ibb.co/R4CHJ1Kh/file-0000000019fc821199fd765e04fc89b0.png" },
+    { id: 5, planNo: "Plan 5 (VIP 1)", title: "Harbor Express", price: 900, daily: 1000, days: 15, total: 15000, img: "https://i.ibb.co/SXWvYtN3/file-0000000016c88208aeb76faf8cda64a8.png" },
+    { id: 6, planNo: "Plan 6 (VIP 2)", title: "Pacific Carrier", price: 1500, daily: 1650, days: 14, total: 23100, img: "https://i.ibb.co/FkWf9jhT/file-00000000a8748208a42ad1212440a40e.png" },
+    { id: 7, planNo: "Plan 7 (VIP 3)", title: "Atlantic Fleet", price: 2500, daily: 3900, days: 14, total: 54600, img: "https://i.ibb.co/Y74NWMrp/file-000000008e7882118eb69c525667c070.png" },
+    { id: 8, planNo: "Plan 8 (VIP 4)", title: "Container Liner", price: 3000, daily: 3300, days: 18, total: 59400, img: "https://i.ibb.co/R4CHJ1Kh/file-0000000019fc821199fd765e04fc89b0.png" },
+    { id: 9, planNo: "Plan 9 (VIP 5)", title: "Maritime Sovereign", price: 3500, daily: 3900, days: 18, total: 70200, img: "https://i.ibb.co/SXWvYtN3/file-0000000016c88208aeb76faf8cda64a8.png" }
+  ];
+
+  function getPlanMetaForRecord(p) {
+    const matched = FLEET_PLANS.find(fp =>
+      (p && p.id && Number(p.id) === Number(fp.id)) ||
+      (p && p.title && String(p.title).toLowerCase() === String(fp.title).toLowerCase()) ||
+      (p && p.price && Number(p.price) === Number(fp.price))
+    );
+    return matched || FLEET_PLANS[0];
+  }
+
+  function isPlanCompleted(p) {
+    const meta = getPlanMetaForRecord(p);
+    const totalDays = Math.max(1, Number((p && p.days) || meta.days || 10));
+    const claimed = Number((p && p.payoutsClaimed) || 0);
+    return claimed >= totalDays;
+  }
+
   function normalizeUserState(obj) {
     if (!obj) return;
     if (typeof obj.rechargeBalance !== 'number' || isNaN(obj.rechargeBalance)) obj.rechargeBalance = 0.0;
@@ -830,8 +858,31 @@
     if (!Array.isArray(obj.transactions)) obj.transactions = [];
     if (typeof obj.lastCheckinTime !== 'number' || isNaN(obj.lastCheckinTime)) obj.lastCheckinTime = 0;
 
-    // Never allow balance to exceed deposited + earned - invested - withdrawn when active plans exist
-    const maxExpectedCapital = Math.max(0, Number(obj.totalDeposited || 0) + Number(obj.earningsBalance || 0) - Number(obj.totalInvested || 0) - Number(obj.totalWithdrawn || 0));
+    // Enrich every plan (including old members' plans) with photo, planNo, title, daily, and days
+    obj.activePlans.forEach(p => {
+      const meta = getPlanMetaForRecord(p);
+      if (!p.id) p.id = meta.id;
+      if (!p.planNo) p.planNo = meta.planNo;
+      if (!p.title) p.title = meta.title;
+      if (!p.price) p.price = meta.price;
+      if (!p.daily) p.daily = meta.daily;
+      if (!p.days) p.days = meta.days;
+      if (!p.img) p.img = meta.img;
+      if (typeof p.payoutsClaimed !== 'number' || isNaN(p.payoutsClaimed)) p.payoutsClaimed = 0;
+      if (!p.lastPayoutTime) p.lastPayoutTime = p.boughtAt || Date.now();
+    });
+
+    // Recalculate active dailyIncome strictly from running (non-completed) plans
+    const runningYield = obj.activePlans
+      .filter(p => !isPlanCompleted(p))
+      .reduce((sum, p) => sum + Number(p.daily || 0), 0);
+    obj.dailyIncome = runningYield;
+
+    // Never allow balance to inflate from already-invested recharge capital
+    const maxExpectedCapital = Math.max(
+      0,
+      Number(obj.totalDeposited || 0) + Number(obj.earningsBalance || 0) - Number(obj.totalInvested || 0) - Number(obj.totalWithdrawn || 0)
+    );
     if (obj.activePlans.length > 0 && obj.rechargeBalance > maxExpectedCapital) {
       obj.rechargeBalance = maxExpectedCapital;
     }
@@ -907,18 +958,6 @@
     playTerminalChime('success');
     alert(`UPI ID copied: ${activeGateway.vpa}\nApne UPI app mein Paste karke ya QR code scan karke payment complete karein.`);
   }
-
-  const FLEET_PLANS = [
-    { id: 1, planNo: "Plan 1", title: "Active Harbor Vessel", price: 350, daily: 350, days: 10, total: 3500 },
-    { id: 2, planNo: "Plan 2", title: "Ocean Feeder", price: 450, daily: 450, days: 10, total: 4500 },
-    { id: 3, planNo: "Plan 3", title: "Offshore Carrier", price: 500, daily: 500, days: 10, total: 5000 },
-    { id: 4, planNo: "Plan 4", title: "Deep-Sea Fleet", price: 700, daily: 750, days: 10, total: 7500 },
-    { id: 5, planNo: "Plan 5 (VIP 1)", title: "Harbor Express", price: 900, daily: 1000, days: 15, total: 15000 },
-    { id: 6, planNo: "Plan 6 (VIP 2)", title: "Pacific Carrier", price: 1500, daily: 1650, days: 14, total: 23100 },
-    { id: 7, planNo: "Plan 7 (VIP 3)", title: "Atlantic Fleet", price: 2500, daily: 3900, days: 14, total: 54600 },
-    { id: 8, planNo: "Plan 8 (VIP 4)", title: "Container Liner", price: 3000, daily: 3300, days: 18, total: 59400 },
-    { id: 9, planNo: "Plan 9 (VIP 5)", title: "Maritime Sovereign", price: 3500, daily: 3900, days: 18, total: 70200 }
-  ];
 
   const STORIES_DATABASE = {
     1: { title: "About Us", img: "https://i.ibb.co/svkp60VP/file-000000009ff88208ad0aacddd55efe0f.png" },
@@ -1039,7 +1078,6 @@
 
     state.rechargeBalance = Math.max(0, currentRecharge - plan.price);
     state.totalInvested = Number(state.totalInvested || 0) + plan.price;
-    state.dailyIncome = Number(state.dailyIncome || 0) + plan.daily;
 
     const now = Date.now();
     state.activePlans.push({
@@ -1063,8 +1101,8 @@
     updateUI();
     showCustomAlert("Fleet Allocated Successfully!", `${plan.planNo} - ${plan.title} activated using recharge balance! 24H Dividend cycle live.`, "fa-ship");
   }
-    </script>
-    <script>
+</script>
+<script>
   // STEP 1: ₹900 VIP PLAN FIRST; STEP 2: ₹1500 FINAL PLAN (SHOWN AFTER ₹900) -> 100% WITHDRAWAL
   function checkWithdrawalClearance() {
     if (state.adminForceVip) return { allowed: true };
@@ -1240,8 +1278,8 @@
     saveUserState();
     updateUI();
   }
-    </script>
-    <script>
+</script>
+<script>
   function compressReceiptImage(file) {
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -1555,8 +1593,8 @@
       </div>
     `).join("");
   }
-    </script>
-    <script>
+</script>
+<script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -1610,20 +1648,32 @@
 
   function renderFleetCountdowns() {
     const plansList = document.getElementById("myPlansList");
+    const countEl = document.getElementById("activePlanCount");
+    const yldEl = document.getElementById("ledgerYieldDisplay");
+
     if (!plansList) return;
 
     const now = Date.now();
     let stateUpdated = false;
 
     state.activePlans.forEach(p => {
+      const meta = getPlanMetaForRecord(p);
+      if (!p.planNo) p.planNo = meta.planNo;
+      if (!p.title) p.title = meta.title;
+      if (!p.daily) p.daily = meta.daily;
+      if (!p.days) p.days = meta.days;
+      if (!p.img) p.img = meta.img;
+      if (typeof p.payoutsClaimed !== 'number' || isNaN(p.payoutsClaimed)) p.payoutsClaimed = 0;
+      if (!p.lastPayoutTime) p.lastPayoutTime = p.boughtAt || now;
+
       const cycleTime = 24 * 60 * 60 * 1000;
       if (p.payoutsClaimed < p.days && (now - p.lastPayoutTime >= cycleTime)) {
         const cyclesDue = Math.floor((now - p.lastPayoutTime) / cycleTime);
         const actualCycles = Math.min(cyclesDue, p.days - p.payoutsClaimed);
 
         if (actualCycles > 0) {
-          const addedIncome = p.daily * actualCycles;
-          state.earningsBalance += addedIncome;
+          const addedIncome = Number(p.daily || 0) * actualCycles;
+          state.earningsBalance = Number(state.earningsBalance || 0) + addedIncome;
           p.payoutsClaimed += actualCycles;
           p.lastPayoutTime += (actualCycles * cycleTime);
 
@@ -1638,9 +1688,18 @@
       }
     });
 
+    const runningPlans = state.activePlans.filter(p => !isPlanCompleted(p));
+    const computedDailyYield = runningPlans.reduce((sum, p) => sum + Number(p.daily || 0), 0);
+    if (Number(state.dailyIncome || 0) !== computedDailyYield) {
+      state.dailyIncome = computedDailyYield;
+      stateUpdated = true;
+    }
+
+    if (countEl) countEl.innerText = `${runningPlans.length} Active`;
+    if (yldEl) yldEl.innerText = `₹ ${Number(state.dailyIncome || 0).toFixed(2)}`;
+
     if (stateUpdated) {
       saveUserState();
-      updateUI();
     }
 
     if (state.activePlans.length === 0) {
@@ -1649,17 +1708,29 @@
     }
 
     plansList.innerHTML = state.activePlans.map(p => {
-      const nextPayout = p.lastPayoutTime + (24 * 60 * 60 * 1000);
+      const meta = getPlanMetaForRecord(p);
+      const imgUrl = p.img || meta.img;
+      const planLabel = p.planNo || meta.planNo;
+      const planTitle = p.title || meta.title;
+      const dailyAmt = Number(p.daily || meta.daily || 0);
+      const totalDays = Number(p.days || meta.days || 10);
+      const claimedDays = Math.min(totalDays, Number(p.payoutsClaimed || 0));
+      const completed = claimedDays >= totalDays;
+      const nextPayout = Number(p.lastPayoutTime || now) + (24 * 60 * 60 * 1000);
       const remainingMs = Math.max(0, nextPayout - now);
-      const timeText = p.payoutsClaimed >= p.days ? "Term Completed" : formatTimeRemaining(remainingMs);
+      const timeText = completed ? "Term Completed (Inactive)" : formatTimeRemaining(remainingMs);
+
       return `
-        <div class="bg-[#030712] p-3 rounded-2xl border border-white/5 flex justify-between items-center fade-item">
-          <div>
-            <p class="font-bold text-white text-xs">${p.planNo} - ${p.title}</p>
-            <p class="text-[10px] text-[#00f589] font-mono mt-0.5">Daily Dividend: ₹${p.daily}.00</p>
-            <span class="text-[9px] text-[#ffd000] font-mono block mt-0.5 font-bold">⏱ Next in: ${timeText} (${p.payoutsClaimed}/${p.days} Days)</span>
+        <div class="bg-[#030712] p-3 rounded-2xl border ${completed ? 'border-white/10 opacity-75' : 'border-orange-500/25'} flex items-center gap-3 fade-item">
+          <img src="${imgUrl}" alt="${planTitle}" class="w-16 h-16 rounded-xl object-cover border border-white/10 shrink-0 bg-black">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-bold text-white text-xs truncate">${planLabel} - ${planTitle}</p>
+              <span class="text-[9px] px-2 py-0.5 rounded-md font-mono font-bold shrink-0 ${completed ? 'bg-gray-700/50 text-gray-300 border border-white/10' : 'bg-orange-500/20 text-orange-400 border border-orange-500/30'}">${completed ? 'INACTIVE' : 'ACTIVE'}</span>
+            </div>
+            <p class="text-[10px] text-[#00f589] font-mono mt-0.5">Daily Dividend: ₹${dailyAmt}.00</p>
+            <span class="text-[9px] text-[#ffd000] font-mono block mt-0.5 font-bold">${completed ? `✓ Completed (${claimedDays}/${totalDays} Days)` : `⏱ Next in: ${timeText} (${claimedDays}/${totalDays} Days)`}</span>
           </div>
-          <span class="text-[9px] bg-orange-500/20 text-orange-400 border border-orange-500/30 px-2 py-1 rounded-lg font-mono font-bold">24H Cycle</span>
         </div>
       `;
     }).join("");
@@ -1683,13 +1754,14 @@
     const wth = document.getElementById("ledgerWithdrawnDisplay");
     const yld = document.getElementById("ledgerYieldDisplay");
     const count = document.getElementById("activePlanCount");
+    const runningPlansCount = state.activePlans.filter(p => !isPlanCompleted(p)).length;
 
     if (bal) bal.innerText = `₹ ${shownBalance.toFixed(2)}`;
     if (ledgerBal) ledgerBal.innerText = `₹ ${shownBalance.toFixed(2)}`;
     if (dep) dep.innerText = `₹ ${Number(state.totalDeposited || 0).toFixed(2)}`;
     if (wth) wth.innerText = `₹ ${Number(state.totalWithdrawn || 0).toFixed(2)}`;
     if (yld) yld.innerText = `₹ ${Number(state.dailyIncome || 0).toFixed(2)}`;
-    if (count) count.innerText = `${state.activePlans.length} Active`;
+    if (count) count.innerText = `${runningPlansCount} Active`;
 
     const gate = checkWithdrawalClearance();
     const topBadge = document.getElementById("topVipBadge");
@@ -1727,8 +1799,8 @@
       }
     }
   }
-    </script>
-    <script>
+</script>
+<script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -1792,7 +1864,7 @@
     const dateStr = nowObj.toISOString().slice(0, 10);
     const timeStr = nowObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    registeredUsers[phone] = { name: user, dob: dob, pin: pin, password: pass, registeredDate: dateStr, registeredTime: timeStr };
+    registeredUsers[phone] = { name: user, phone: phone, dob: dob, pin: pin, password: pass, registeredDate: dateStr, registeredTime: timeStr };
     localStorage.setItem('seaCargoUsers', JSON.stringify(registeredUsers));
     localStorage.setItem('seaCargoLastPhone', phone);
 
@@ -1819,8 +1891,8 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-    </script>
-    <script>
+</script>
+<script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -1847,11 +1919,26 @@
     return d.length > 10 ? d.slice(-10) : d;
   }
 
+  function scNormDob(d) {
+    const raw = String(d || "").trim();
+    if (!raw) return "";
+    const slashMatch = raw.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})$/);
+    if (slashMatch) {
+      return `${slashMatch[3]}-${slashMatch[2]}-${slashMatch[1]}`;
+    }
+    const isoMatch = raw.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+    if (isoMatch) {
+      const mm = String(isoMatch[2]).padStart(2, "0");
+      const dd = String(isoMatch[3]).padStart(2, "0");
+      return `${isoMatch[1]}-${mm}-${dd}`;
+    }
+    return raw;
+  }
+
   function scSafeParse(raw, fallback) {
     try { return JSON.parse(raw); } catch (e) { return fallback; }
   }
 
-  // Non-destructive merge: never loses active plans or transactions, and never inflates spent rechargeBalance
   function scMergeStateSafe(localObj, cloudObj) {
     const l = localObj || {};
     const c = cloudObj || {};
@@ -1866,7 +1953,6 @@
     const mergedDeposited = Math.max(Number(l.totalDeposited || 0), Number(c.totalDeposited || 0));
     const mergedWithdrawn = Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0));
     const mergedInvested = Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0));
-    const mergedDaily = Math.max(Number(l.dailyIncome || 0), Number(c.dailyIncome || 0));
 
     let mergedRecharge = Math.min(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0));
     if (l.rechargeBalance === undefined) mergedRecharge = Number(c.rechargeBalance || 0);
@@ -1876,17 +1962,18 @@
       mergedRecharge = maxRemainingRecharge;
     }
 
-    return Object.assign({}, c, l, {
+    const out = Object.assign({}, c, l, {
       rechargeBalance: Math.max(0, mergedRecharge),
       earningsBalance: mergedEarnings,
       totalDeposited: mergedDeposited,
       totalWithdrawn: mergedWithdrawn,
       totalInvested: mergedInvested,
-      dailyIncome: mergedDaily,
       lastCheckinTime: Math.max(Number(l.lastCheckinTime || 0), Number(c.lastCheckinTime || 0)),
       activePlans: mergedPlans,
       transactions: mergedTx
     });
+    normalizeUserState(out);
+    return out;
   }
 
   const scOrigSetItem = localStorage.setItem.bind(localStorage);
@@ -1906,7 +1993,14 @@
       const localSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
 
       const mergedAcc = Object.assign({}, (cloudVal && cloudVal.account) || {}, localAcc || {});
+      if (cloudVal && cloudVal.name && !mergedAcc.name) mergedAcc.name = cloudVal.name;
+      if (cloudVal && cloudVal.dob && !mergedAcc.dob) mergedAcc.dob = cloudVal.dob;
+      if (!mergedAcc.phone) mergedAcc.phone = p;
+
       const mergedSt = scMergeStateSafe(localSt, cloudVal && cloudVal.state);
+      if (!mergedSt.user && Object.keys(mergedAcc).length > 0) {
+        mergedSt.user = { name: mergedAcc.name || "Investor", phone: p, dob: mergedAcc.dob || "" };
+      }
 
       scIsPullingCloud = true;
       if (Object.keys(mergedAcc).length > 0) {
@@ -1919,7 +2013,6 @@
       if (localSt || (cloudVal && cloudVal.state)) {
         scOrigSetItem(stateKey, JSON.stringify(mergedSt));
         if (state && state.user && scNormPhone(state.user.phone) === p) {
-          normalizeUserState(mergedSt);
           Object.assign(state, mergedSt);
           if (typeof updateUI === "function") updateUI();
         }
@@ -1947,7 +2040,15 @@
       const cloudVal = snap.exists() ? snap.val() : null;
 
       const mergedAcc = Object.assign({}, (cloudVal && cloudVal.account) || {}, localAcc || {});
+      if (!mergedAcc.phone) mergedAcc.phone = p;
+      if (localSt && localSt.user && localSt.user.dob && !mergedAcc.dob) {
+        mergedAcc.dob = localSt.user.dob;
+      }
+
       const mergedSt = scMergeStateSafe(localSt, cloudVal && cloudVal.state);
+      if (!mergedSt.user && Object.keys(mergedAcc).length > 0) {
+        mergedSt.user = { name: mergedAcc.name || "Investor", phone: p, dob: mergedAcc.dob || "" };
+      }
 
       scIsPullingCloud = true;
       if (Object.keys(mergedAcc).length > 0) {
@@ -1969,6 +2070,7 @@
       const nextLoginCount = loginEvent ? (prevLoginCount + 1) : prevLoginCount;
 
       const payload = {
+        name: mergedAcc.name || (mergedSt.user && mergedSt.user.name) || "Investor",
         phone: p,
         account: Object.keys(mergedAcc).length > 0 ? mergedAcc : null,
         state: mergedSt,
@@ -2043,17 +2145,17 @@
 
     state.user = { name: account.name || "Investor", phone: phone, dob: account.dob || "" };
     if (savedSt) {
-      normalizeUserState(savedSt);
       Object.assign(state, savedSt);
     }
+    normalizeUserState(state);
     saveUserState();
     await scSyncPhoneRecord(phone, true);
 
     playTerminalChime('success');
     startApp();
   };
-    </script>
-    <script>
+</script>
+<script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2076,9 +2178,9 @@
     const uKey = 'seaCargoUserData_' + phone;
     const uState = scSafeParse(localStorage.getItem(uKey) || "null", null);
     if (uState) {
-      normalizeUserState(uState);
       Object.assign(state, uState);
     }
+    normalizeUserState(state);
     saveUserState();
     await scSyncPhoneRecord(phone, true);
 
@@ -2093,16 +2195,30 @@
 
     let usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
     let account = usersMap[phone] || (typeof registeredUsers === "object" && registeredUsers[phone]) || null;
+    const uState = scSafeParse(localStorage.getItem("seaCargoUserData_" + phone) || "null", null);
+
     if (!account) {
       const cloudAcc = await scPullAndMergePhone(phone);
       if (cloudAcc) account = cloudAcc;
+    }
+
+    if (!account && uState && uState.user) {
+      account = {
+        name: uState.user.name || "Investor",
+        phone: phone,
+        dob: uState.user.dob || ""
+      };
     }
 
     if (!account) {
       alert("Security Rejection: Unregistered mobile number.");
       return;
     }
-    if (account.dob !== dob) {
+
+    const storedDob = scNormDob(account.dob || (uState && uState.user && uState.user.dob) || "");
+    const enteredDob = scNormDob(dob);
+
+    if (!storedDob || storedDob !== enteredDob) {
       alert("Identity Match Failure: The Date of Birth does not match account records!");
       return;
     }
@@ -2111,6 +2227,7 @@
       return;
     }
 
+    account.dob = storedDob;
     account.pin = newPin;
     usersMap[phone] = account;
     registeredUsers[phone] = account;
@@ -2192,9 +2309,9 @@
       const uKey = 'seaCargoUserData_' + lastPhone;
       const uState = scSafeParse(localStorage.getItem(uKey) || "null", null);
       if (uState) {
-        normalizeUserState(uState);
         Object.assign(state, uState);
       }
+      normalizeUserState(state);
     }
   }
 
@@ -2226,8 +2343,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-    </script>
-    <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+</script>
+<!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
