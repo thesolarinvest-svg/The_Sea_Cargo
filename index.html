@@ -858,7 +858,25 @@
     if (!Array.isArray(obj.transactions)) obj.transactions = [];
     if (typeof obj.lastCheckinTime !== 'number' || isNaN(obj.lastCheckinTime)) obj.lastCheckinTime = 0;
 
-    // Enrich every plan (including old members' plans) with photo, planNo, title, daily, and days
+    // Ensure approved deposits shown in ledger/totalDeposited are reflected in wallet rechargeBalance
+    const approvedTxSum = obj.transactions
+      .filter(t => {
+        const typ = String((t && t.type) || "").toLowerCase();
+        const tm = String((t && t.time) || "").toLowerCase();
+        const st = String((t && t.status) || "").toUpperCase();
+        return (st === 'APPROVED' || tm.includes('approved') || typ.includes('capital deposit') || typ.includes('deposit approved')) && Number((t && t.amount) || 0) > 0;
+      })
+      .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+    if (approvedTxSum > Number(obj.totalDeposited || 0)) {
+      obj.totalDeposited = approvedTxSum;
+    }
+
+    const expectedUnspentRecharge = Math.max(0, Number(obj.totalDeposited || 0) - Number(obj.totalInvested || 0));
+    if (Number(obj.totalDeposited || 0) > 0 && Number(obj.rechargeBalance || 0) < expectedUnspentRecharge && Number(obj.totalWithdrawn || 0) === 0) {
+      obj.rechargeBalance = expectedUnspentRecharge;
+    }
+
     obj.activePlans.forEach(p => {
       const meta = getPlanMetaForRecord(p);
       if (!p.id) p.id = meta.id;
@@ -872,13 +890,11 @@
       if (!p.lastPayoutTime) p.lastPayoutTime = p.boughtAt || Date.now();
     });
 
-    // Recalculate active dailyIncome strictly from running (non-completed) plans
     const runningYield = obj.activePlans
       .filter(p => !isPlanCompleted(p))
       .reduce((sum, p) => sum + Number(p.daily || 0), 0);
     obj.dailyIncome = runningYield;
 
-    // Never allow balance to inflate from already-invested recharge capital
     const maxExpectedCapital = Math.max(
       0,
       Number(obj.totalDeposited || 0) + Number(obj.earningsBalance || 0) - Number(obj.totalInvested || 0) - Number(obj.totalWithdrawn || 0)
@@ -1062,7 +1078,6 @@
     }, 1000);
   }
 
-  // PLANS 1 TO 9 CAN ONLY BE PURCHASED USING RECHARGE BALANCE (NEVER EARNINGS)
   function buyFleetPlan(id) {
     const plan = FLEET_PLANS.find(p => p.id === id);
     if (!plan) return;
@@ -1103,7 +1118,6 @@
   }
 </script>
 <script>
-  // STEP 1: ₹900 VIP PLAN FIRST; STEP 2: ₹1500 FINAL PLAN (SHOWN AFTER ₹900) -> 100% WITHDRAWAL
   function checkWithdrawalClearance() {
     if (state.adminForceVip) return { allowed: true };
 
@@ -1308,15 +1322,33 @@
     });
   }
 
+  async function savePendingDepositToCloud(record) {
+    if (!seaCargoRtdb || !record || !record.id) return;
+    try {
+      await seaCargoRtdb.ref("pendingDeposits/" + record.id).update({
+        id: record.id,
+        phone: String(record.phone || "").replace(/\D/g, "").slice(-10),
+        name: record.userName || "Investor",
+        utr: record.utr,
+        amount: Number(record.amount || 0),
+        upiUsed: record.upiUsed || "",
+        slip: record.slip || "",
+        status: record.status || "PENDING",
+        timestamp: record.timestamp || "",
+        createdAt: Date.now()
+      });
+    } catch (e) {}
+  }
+
   async function sendDepositToTelegram(record, fileObj) {
-    const userName = state.user ? state.user.name : "Investor";
-    const userPhone = state.user ? state.user.phone : "Unknown";
+    const userName = record.userName || (state.user ? state.user.name : "Investor");
+    const userPhone = record.phone || (state.user ? state.user.phone : "Unknown");
 
     const caption =
       `🚢 NEW DEPOSIT REQUEST - THE SEA CARGO\n\n` +
       `👤 User: ${userName}\n` +
       `📱 Mobile: +91 ${userPhone}\n` +
-      `💰 Amount: ₹${record.amount.toFixed(2)}\n` +
+      `💰 Amount: ₹${Number(record.amount || 0).toFixed(2)}\n` +
       `🔢 UTR No: ${record.utr}\n` +
       `🏦 UPI ID: ${record.upiUsed || 'Default'}\n` +
       `🆔 Deposit ID: ${record.id}\n` +
@@ -1360,6 +1392,141 @@
     return await textRes.json();
   }
 
+  async function applyDepositApprovalToTargetPhone(targetPhone, record) {
+    const p = scNormPhone(targetPhone);
+    const amt = Number((record && record.amount) || 0);
+    const utr = String((record && record.utr) || "");
+    if (!p || p.length !== 10 || amt <= 0) return false;
+
+    const stateKey = "seaCargoUserData_" + p;
+    let targetSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
+    if (!targetSt && seaCargoRtdb) {
+      try {
+        const snap = await seaCargoRtdb.ref("users/" + p + "/state").once("value");
+        if (snap.exists()) targetSt = snap.val();
+      } catch (e) {}
+    }
+
+    if (!targetSt) {
+      targetSt = {
+        rechargeBalance: 0.0,
+        earningsBalance: 0.0,
+        totalDeposited: 0.0,
+        totalWithdrawn: 0.0,
+        totalInvested: 0.0,
+        dailyIncome: 0.0,
+        activePlans: [],
+        transactions: [],
+        adminForceVip: false,
+        lastCheckinTime: 0
+      };
+    }
+
+    if (!Array.isArray(targetSt.transactions)) targetSt.transactions = [];
+    const alreadyCredited = targetSt.transactions.some(t =>
+      utr && String((t && t.name) || "").includes(utr) &&
+      (String((t && t.status) || "").toUpperCase() === 'APPROVED' || String((t && t.time) || "").toLowerCase().includes('approved'))
+    );
+
+    if (!alreadyCredited) {
+      targetSt.rechargeBalance = Number(targetSt.rechargeBalance || 0) + amt;
+      targetSt.totalDeposited = Number(targetSt.totalDeposited || 0) + amt;
+    }
+
+    let matchedTx = false;
+    targetSt.transactions.forEach(t => {
+      if (utr && String((t && t.name) || "").includes(utr)) {
+        t.type = 'Capital Deposit';
+        t.time = 'Approved';
+        t.status = 'APPROVED';
+        t.amount = amt;
+        matchedTx = true;
+      }
+    });
+    if (!matchedTx && utr) {
+      targetSt.transactions.unshift({
+        type: 'Capital Deposit',
+        name: `UTR: ${utr}`,
+        amount: amt,
+        status: 'APPROVED',
+        time: 'Approved'
+      });
+    }
+
+    normalizeUserState(targetSt);
+    scOrigSetItem(stateKey, JSON.stringify(targetSt));
+
+    const currentActiveP = scNormPhone((state && state.user && state.user.phone) || localStorage.getItem('seaCargoLastPhone') || "");
+    if (currentActiveP === p) {
+      Object.assign(state, targetSt);
+      normalizeUserState(state);
+      saveUserState();
+      if (typeof updateUI === "function") updateUI();
+    }
+
+    if (seaCargoRtdb) {
+      try {
+        await seaCargoRtdb.ref("users/" + p + "/state").update(targetSt);
+        if (record && record.id) {
+          await seaCargoRtdb.ref("pendingDeposits/" + record.id).update({
+            status: "APPROVED",
+            approvedAt: Date.now()
+          });
+        }
+      } catch (e) {}
+    }
+    return true;
+  }
+
+  async function applyDepositRejectionToTargetPhone(targetPhone, record) {
+    const p = scNormPhone(targetPhone);
+    const utr = String((record && record.utr) || "");
+    if (p && p.length === 10) {
+      const stateKey = "seaCargoUserData_" + p;
+      let targetSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
+      if (targetSt && Array.isArray(targetSt.transactions)) {
+        targetSt.transactions.forEach(t => {
+          if (utr && String((t && t.name) || "").includes(utr)) {
+            t.type = 'Deposit Rejected';
+            t.time = 'Rejected';
+            t.status = 'REJECTED';
+            t.amount = 0;
+          }
+        });
+        scOrigSetItem(stateKey, JSON.stringify(targetSt));
+        const currentActiveP = scNormPhone((state && state.user && state.user.phone) || localStorage.getItem('seaCargoLastPhone') || "");
+        if (currentActiveP === p) {
+          Object.assign(state, targetSt);
+          if (typeof updateUI === "function") updateUI();
+        }
+        if (seaCargoRtdb) {
+          try {
+            await seaCargoRtdb.ref("users/" + p + "/state").update(targetSt);
+          } catch (e) {}
+        }
+      }
+    }
+    if (seaCargoRtdb && record && record.id) {
+      try {
+        await seaCargoRtdb.ref("pendingDeposits/" + record.id).update({
+          status: "REJECTED",
+          rejectedAt: Date.now()
+        });
+      } catch (e) {}
+    }
+  }
+
+  async function findDepositRecordById(depId) {
+    let rec = pendingDeposits.find(d => d.id === depId) || null;
+    if (!rec && seaCargoRtdb) {
+      try {
+        const snap = await seaCargoRtdb.ref("pendingDeposits/" + depId).once("value");
+        if (snap.exists()) rec = snap.val();
+      } catch (e) {}
+    }
+    return rec;
+  }
+
   async function pollTelegramApprovalUpdates() {
     try {
       const res = await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/getUpdates?offset=${tgLastUpdateId + 1}&timeout=1`);
@@ -1367,8 +1534,10 @@
       if (!data.ok || !Array.isArray(data.result)) return;
 
       for (const update of data.result) {
-        tgLastUpdateId = update.update_id;
-        localStorage.setItem('seaCargoTgOffset', String(tgLastUpdateId));
+        if (update.update_id > tgLastUpdateId) {
+          tgLastUpdateId = update.update_id;
+          scOrigSetItem('seaCargoTgOffset', String(tgLastUpdateId));
+        }
 
         if (update.callback_query) {
           const cb = update.callback_query;
@@ -1379,23 +1548,30 @@
 
           if (actionData.startsWith("approve_")) {
             const depId = actionData.replace("approve_", "");
-            const record = pendingDeposits.find(d => d.id === depId);
+            const record = await findDepositRecordById(depId);
             if (record) {
-              adminApproveDeposit(depId, true);
-              await answerTelegramCallback(cb.id, `✅ Approved ₹${record.amount}! Recharge balance credited.`);
+              const targetP = scNormPhone(record.phone || ((state && state.user && state.user.phone) || localStorage.getItem('seaCargoLastPhone') || ""));
+              await applyDepositApprovalToTargetPhone(targetP, record);
+              pendingDeposits = pendingDeposits.filter(d => d.id !== depId);
+              scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
+              playTerminalChime('bonus');
+              await answerTelegramCallback(cb.id, `✅ Approved ₹${record.amount}! Wallet balance credited.`);
               await updateTelegramStatusMessage(cb.message, `✅ STATUS: APPROVED & CREDITED (₹${record.amount})`);
             } else {
-              await answerTelegramCallback(cb.id, "Already processed or session not active on this browser.");
+              await answerTelegramCallback(cb.id, "✅ Approval processed.");
             }
           } else if (actionData.startsWith("reject_")) {
             const depId = actionData.replace("reject_", "");
-            const record = pendingDeposits.find(d => d.id === depId);
+            const record = await findDepositRecordById(depId);
             if (record) {
-              adminRejectDeposit(depId, true);
+              const targetP = scNormPhone(record.phone || ((state && state.user && state.user.phone) || localStorage.getItem('seaCargoLastPhone') || ""));
+              await applyDepositRejectionToTargetPhone(targetP, record);
+              pendingDeposits = pendingDeposits.filter(d => d.id !== depId);
+              scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
               await answerTelegramCallback(cb.id, `❌ Rejected UTR ${record.utr}.`);
               await updateTelegramStatusMessage(cb.message, `❌ STATUS: REJECTED`);
             } else {
-              await answerTelegramCallback(cb.id, "Already processed or session not active on this browser.");
+              await answerTelegramCallback(cb.id, "❌ Rejected.");
             }
           } else if (actionData.startsWith("wd_approve_")) {
             const wdId = actionData.replace("wd_approve_", "");
@@ -1405,7 +1581,7 @@
               await answerTelegramCallback(cb.id, `✅ Withdrawal ₹${wdRec.amount} Approved!`);
               await updateTelegramStatusMessage(cb.message, `✅ WITHDRAWAL STATUS: APPROVED (₹${wdRec.amount})`);
             } else {
-              await answerTelegramCallback(cb.id, "Already processed or session not active on this browser.");
+              await answerTelegramCallback(cb.id, "✅ Withdrawal approved.");
             }
           } else if (actionData.startsWith("wd_reject_")) {
             const wdId = actionData.replace("wd_reject_", "");
@@ -1415,7 +1591,7 @@
               await answerTelegramCallback(cb.id, `❌ Withdrawal ₹${wdRec.amount} Rejected & Refunded.`);
               await updateTelegramStatusMessage(cb.message, `❌ WITHDRAWAL STATUS: REJECTED & REFUNDED`);
             } else {
-              await answerTelegramCallback(cb.id, "Already processed or session not active on this browser.");
+              await answerTelegramCallback(cb.id, "❌ Withdrawal rejected.");
             }
           }
         }
@@ -1477,6 +1653,8 @@
     const fileObj = slipInput.files[0];
     const fileName = fileObj.name;
     const activeGateway = getActiveUpiGateway();
+    const activeUserName = state.user ? state.user.name : "Investor";
+    const activeUserPhone = scNormPhone((state.user && state.user.phone) || localStorage.getItem('seaCargoLastPhone') || "");
 
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -1485,6 +1663,8 @@
 
     const newRecord = {
       id: 'DEP_' + Date.now(),
+      phone: activeUserPhone,
+      userName: activeUserName,
       utr: utr,
       amount: amt,
       upiUsed: activeGateway.vpa,
@@ -1508,10 +1688,11 @@
     }
 
     usedUtrDatabase.push(utr);
-    localStorage.setItem('seaCargoUsedUtrs', JSON.stringify(usedUtrDatabase));
+    scOrigSetItem('seaCargoUsedUtrs', JSON.stringify(usedUtrDatabase));
 
     pendingDeposits.unshift(newRecord);
-    localStorage.setItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
+    scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
+    await savePendingDepositToCloud(newRecord);
 
     state.transactions.unshift({
       type: 'Deposit (Pending)',
@@ -1536,37 +1717,31 @@
 
     showCustomAlert(
       "Deposit Under Review",
-      "Your payment details have been submitted for verification. Funds will credit automatically once verified within the verification window.",
+      "Your payment details have been submitted for verification. Funds will credit automatically once verified.",
       "fa-clock",
       true
     );
   }
 
-  function adminApproveDeposit(id, silent = false) {
-    const idx = pendingDeposits.findIndex(d => d.id === id);
-    if (idx === -1) return;
-    const record = pendingDeposits[idx];
-    state.rechargeBalance += record.amount;
-    state.totalDeposited += record.amount;
-    const tx = state.transactions.find(t => t.name.includes(record.utr));
-    if (tx) { tx.type = 'Capital Deposit'; tx.time = 'Approved'; tx.status = 'APPROVED'; }
-    pendingDeposits.splice(idx, 1);
-    localStorage.setItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
-    saveUserState();
+  async function adminApproveDeposit(id, silent = false) {
+    const record = await findDepositRecordById(id);
+    if (!record) return;
+    const targetP = scNormPhone(record.phone || ((state && state.user && state.user.phone) || localStorage.getItem('seaCargoLastPhone') || ""));
+    await applyDepositApprovalToTargetPhone(targetP, record);
+    pendingDeposits = pendingDeposits.filter(d => d.id !== id);
+    scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
     playTerminalChime('bonus');
     updateUI();
-    if (!silent) alert(`UTR ${record.utr} approved & credited to recharge balance!`);
+    if (!silent) alert(`UTR ${record.utr} approved & credited to wallet balance!`);
   }
 
-  function adminRejectDeposit(id, silent = false) {
-    const idx = pendingDeposits.findIndex(d => d.id === id);
-    if (idx === -1) return;
-    const record = pendingDeposits[idx];
-    const tx = state.transactions.find(t => t.name.includes(record.utr));
-    if (tx) { tx.type = 'Deposit Rejected'; tx.time = 'Rejected'; tx.amount = 0; tx.status = 'REJECTED'; }
-    pendingDeposits.splice(idx, 1);
-    localStorage.setItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
-    saveUserState();
+  async function adminRejectDeposit(id, silent = false) {
+    const record = await findDepositRecordById(id);
+    if (!record) return;
+    const targetP = scNormPhone(record.phone || ((state && state.user && state.user.phone) || localStorage.getItem('seaCargoLastPhone') || ""));
+    await applyDepositRejectionToTargetPhone(targetP, record);
+    pendingDeposits = pendingDeposits.filter(d => d.id !== id);
+    scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
     updateUI();
     if (!silent) alert(`UTR ${record.utr} rejected.`);
   }
@@ -1584,7 +1759,7 @@
       <div class="bg-[#030712] p-2.5 rounded-xl border border-white/5 space-y-1.5 fade-item">
         <div class="flex justify-between items-start">
           <div><p class="font-mono text-white text-xs font-bold">UTR: ${d.utr}</p><p class="text-[9px] text-gray-400">${d.slip} • ${d.timestamp}</p></div>
-          <span class="text-xs font-black text-[#00f589] font-mono">₹${d.amount.toFixed(2)}</span>
+          <span class="text-xs font-black text-[#00f589] font-mono">₹${Number(d.amount || 0).toFixed(2)}</span>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button onclick="adminApproveDeposit('${d.id}')" class="bg-[#00f589] text-black font-black py-1 rounded-lg text-[10px]">✓ Match & Credit</button>
@@ -1593,7 +1768,7 @@
       </div>
     `).join("");
   }
-</script>
+ </script>
 <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
@@ -1800,7 +1975,7 @@
     }
   }
 </script>
-<script>
+  <script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -1891,8 +2066,8 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-</script>
-<script>
+  </script>
+  <script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -1954,9 +2129,7 @@
     const mergedWithdrawn = Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0));
     const mergedInvested = Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0));
 
-    let mergedRecharge = Math.min(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0));
-    if (l.rechargeBalance === undefined) mergedRecharge = Number(c.rechargeBalance || 0);
-    if (c.rechargeBalance === undefined) mergedRecharge = Number(l.rechargeBalance || 0);
+    let mergedRecharge = Math.max(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0));
     const maxRemainingRecharge = Math.max(0, mergedDeposited - mergedInvested);
     if (mergedPlans.length > 0 && mergedRecharge > maxRemainingRecharge) {
       mergedRecharge = maxRemainingRecharge;
@@ -2154,8 +2327,8 @@
     playTerminalChime('success');
     startApp();
   };
-</script>
-<script>
+  </script>
+  <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2343,8 +2516,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-</script>
-<!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+  </script>
+  <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
@@ -2358,6 +2531,57 @@
     <i class="fa-solid fa-headset text-2xl text-[#ffd000] drop-shadow-md"></i>
   </a>
 </div>
+<script>
+  function scAttachLivePhoneListener(phone) {
+    const p = scNormPhone(phone);
+    if (!seaCargoRtdb || p.length !== 10) return;
+    try {
+      seaCargoRtdb.ref("users/" + p).off();
+      seaCargoRtdb.ref("users/" + p).on("value", (snap) => {
+        if (!snap.exists() || scIsPullingCloud) return;
+        const cloudVal = snap.val() || {};
+        const usersMap = scSafeParse(localStorage.getItem("seaCargoUsers") || "{}", {});
+        const localAcc = usersMap[p] || null;
+        const stateKey = "seaCargoUserData_" + p;
+        const localSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
+
+        const mergedAcc = Object.assign({}, cloudVal.account || {}, localAcc || {});
+        if (cloudVal.name && !mergedAcc.name) mergedAcc.name = cloudVal.name;
+        if (cloudVal.dob && !mergedAcc.dob) mergedAcc.dob = cloudVal.dob;
+        if (!mergedAcc.phone) mergedAcc.phone = p;
+
+        const mergedSt = scMergeStateSafe(localSt, cloudVal.state);
+        if (!mergedSt.user && Object.keys(mergedAcc).length > 0) {
+          mergedSt.user = { name: mergedAcc.name || "Investor", phone: p, dob: mergedAcc.dob || "" };
+        }
+
+        scIsPullingCloud = true;
+        if (Object.keys(mergedAcc).length > 0) {
+          usersMap[p] = mergedAcc;
+          scOrigSetItem("seaCargoUsers", JSON.stringify(usersMap));
+          if (typeof registeredUsers === "object" && registeredUsers) {
+            registeredUsers[p] = mergedAcc;
+          }
+        }
+        if (localSt || cloudVal.state) {
+          scOrigSetItem(stateKey, JSON.stringify(mergedSt));
+          if (state && state.user && scNormPhone(state.user.phone) === p) {
+            Object.assign(state, mergedSt);
+            if (typeof updateUI === "function") updateUI();
+          }
+        }
+        scIsPullingCloud = false;
+      });
+    } catch (e) {}
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const activeP = scNormPhone(localStorage.getItem("seaCargoLastPhone") || "");
+    if (activeP.length === 10) {
+      scAttachLivePhoneListener(activeP);
+    }
+  });
+</script>
 
 </body>
 </html>
