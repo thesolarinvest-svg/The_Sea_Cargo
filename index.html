@@ -428,8 +428,8 @@
             <div class="p-2.5 space-y-2">
               <button onclick="buyFleetPlan(7)" class="w-full bg-[#ffd000] hover:bg-[#ffb700] text-black font-black py-2 rounded-xl text-[11px] uppercase tracking-wider active:scale-95 transition shadow-md">Buy VIP Plan</button>
               <div class="bg-[#050914] p-2.5 rounded-xl border border-white/10 space-y-2 shadow-inner">
-                <div class="flex justify-between items-center bg-[#00f589]/10 border border-[#00f589]/30 px-2 py-1 rounded-lg"><span class="text-[9px] uppercase font-extrabold text-[#00f589] tracking-wider">Daily Income</span><b class="text-sm font-black text-[#00f589] font-mono">₹3900.00</b></div>
-                <div class="flex justify-between items-center bg-[#ffd000]/10 border border-[#ffd000]/30 px-2 py-1 rounded-lg"><span class="text-[9px] uppercase font-extrabold text-[#ffd000] tracking-wider">Total Income</span><b class="text-sm font-black text-[#ffd000] font-mono">₹54600.00</b></div>
+                <div class="flex justify-between items-center bg-[#00f589]/10 border border-[#00f589]/30 px-2 py-1 rounded-lg"><span class="text-[9px] uppercase font-extrabold text-[#00f589] tracking-wider">Daily Income</span><b class="text-sm font-black text-[#00f589] font-mono">₹2700.00</b></div>
+                <div class="flex justify-between items-center bg-[#ffd000]/10 border border-[#ffd000]/30 px-2 py-1 rounded-lg"><span class="text-[9px] uppercase font-extrabold text-[#ffd000] tracking-wider">Total Income</span><b class="text-sm font-black text-[#ffd000] font-mono">₹37800.00</b></div>
               </div>
               <div class="flex justify-between items-center text-[9px] text-orange-400/90 font-mono pt-0.5 px-0.5"><span class="truncate">Port Klang to Mumbai</span><span class="bg-orange-500/20 border border-orange-500/30 text-orange-400 font-extrabold px-1.5 py-0.5 rounded text-[8px] uppercase">14 Days</span></div>
             </div>
@@ -735,7 +735,7 @@
       <div><label class="text-[10px] uppercase font-bold text-gray-400">Bank Account / UPI ID</label><input id="wdAccount" type="text" placeholder="Account number or UPI ID" class="w-full mt-1 bg-[#030712] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#ff7b00]"></div>
       <div><label class="text-[10px] uppercase font-bold text-gray-400">Bank IFSC Code</label><input id="wdIfsc" type="text" placeholder="e.g. SBIN000XXXX" class="w-full mt-1 bg-[#030712] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#ff7b00]"></div>
       <div><label class="text-[10px] uppercase font-bold text-gray-400">Settlement Amount (₹)</label><input id="wdAmount" type="number" placeholder="Enter amount" class="w-full mt-1 bg-[#030712] border border-white/10 rounded-xl px-3 py-2 text-white outline-none focus:border-[#ff7b00]"></div>
-      <button onclick="handleWithdrawalSubmit()" class="w-full bg-gradient-to-r from-[#ff6b00] to-[#ffd000] text-black font-black py-2.5 rounded-xl text-xs active:scale-95 transition uppercase tracking-wider shadow-lg">Authorize Withdrawal</button>
+      <button id="submitWithdrawBtn" onclick="handleWithdrawalSubmit()" class="w-full bg-gradient-to-r from-[#ff6b00] to-[#ffd000] text-black font-black py-2.5 rounded-xl text-xs active:scale-95 transition uppercase tracking-wider shadow-lg">Authorize Withdrawal</button>
     </div>
   </div>
 </div>
@@ -825,7 +825,7 @@
     { id: 4, planNo: "Plan 4", title: "Deep-Sea Fleet", price: 700, daily: 750, days: 10, total: 7500, img: "https://i.ibb.co/R4CHJ1Kh/file-0000000019fc821199fd765e04fc89b0.png" },
     { id: 5, planNo: "Plan 5 (VIP 1)", title: "Harbor Express", price: 900, daily: 1000, days: 15, total: 15000, img: "https://i.ibb.co/SXWvYtN3/file-0000000016c88208aeb76faf8cda64a8.png" },
     { id: 6, planNo: "Plan 6 (VIP 2)", title: "Pacific Carrier", price: 1500, daily: 1650, days: 14, total: 23100, img: "https://i.ibb.co/FkWf9jhT/file-00000000a8748208a42ad1212440a40e.png" },
-    { id: 7, planNo: "Plan 7 (VIP 3)", title: "Atlantic Fleet", price: 2500, daily: 3900, days: 14, total: 54600, img: "https://i.ibb.co/Y74NWMrp/file-000000008e7882118eb69c525667c070.png" },
+    { id: 7, planNo: "Plan 7 (VIP 3)", title: "Atlantic Fleet", price: 2500, daily: 2700, days: 14, total: 37800, img: "https://i.ibb.co/Y74NWMrp/file-000000008e7882118eb69c525667c070.png" },
     { id: 8, planNo: "Plan 8 (VIP 4)", title: "Container Liner", price: 3000, daily: 3300, days: 18, total: 59400, img: "https://i.ibb.co/R4CHJ1Kh/file-0000000019fc821199fd765e04fc89b0.png" },
     { id: 9, planNo: "Plan 9 (VIP 5)", title: "Maritime Sovereign", price: 3500, daily: 3900, days: 18, total: 70200, img: "https://i.ibb.co/SXWvYtN3/file-0000000016c88208aeb76faf8cda64a8.png" }
   ];
@@ -883,8 +883,15 @@
       if (!p.planNo) p.planNo = meta.planNo;
       if (!p.title) p.title = meta.title;
       if (!p.price) p.price = meta.price;
-      if (!p.daily) p.daily = meta.daily;
-      if (!p.days) p.days = meta.days;
+      if (Number(p.id) === 7 || Number(p.price) === 2500) {
+        p.daily = 2700;
+        p.days = 14;
+        p.total = 37800;
+      } else {
+        if (!p.daily) p.daily = meta.daily;
+        if (!p.days) p.days = meta.days;
+        if (!p.total) p.total = meta.total;
+      }
       if (!p.img) p.img = meta.img;
       if (typeof p.payoutsClaimed !== 'number' || isNaN(p.payoutsClaimed)) p.payoutsClaimed = 0;
       if (!p.lastPayoutTime) p.lastPayoutTime = p.boughtAt || Date.now();
@@ -916,7 +923,7 @@
   let usedUtrDatabase = JSON.parse(localStorage.getItem('seaCargoUsedUtrs') || '[]');
   let pendingDeposits = JSON.parse(localStorage.getItem('seaCargoPendingDeposits') || '[]');
 
-  // FAM UPI FIRST, FOLLOWED BY YBL & AIRTEL (5-MINUTE AUTOMATIC ROTATION; TAP DOES NOT CHANGE UPI)
+  // FAM UPI FIRST, FOLLOWED BY YBL & UPDATED BARCODE QR (5-MINUTE AUTOMATIC ROTATION; TAP DOES NOT CHANGE UPI)
   const UPI_GATEWAY_POOL = [
     {
       vpa: "Ankush.seacargo@fam",
@@ -931,7 +938,7 @@
     {
       vpa: "Ankushtraders@airtel",
       name: "ANKUSH TRADERS",
-      qrUrl: "https://i.ibb.co/1YXHm4hg/IMG-20261211-WA0005.jpg"
+      qrUrl: "https://plain-apac-prod-public.komododecks.com/202612/15/UGFUj7UVtRUvmXUBiT7U/image.jpg"
     }
   ];
 
@@ -1118,6 +1125,8 @@
   }
 </script>
 <script>
+  let isSubmittingWithdrawal = false;
+
   function checkWithdrawalClearance() {
     if (state.adminForceVip) return { allowed: true };
 
@@ -1186,6 +1195,8 @@
   }
 
   async function handleWithdrawalSubmit() {
+    if (isSubmittingWithdrawal) return;
+    const wdBtn = document.getElementById("submitWithdrawBtn");
     const amount = parseFloat(document.getElementById("wdAmount").value);
     const name = document.getElementById("wdName").value.trim();
     const account = document.getElementById("wdAccount").value.trim();
@@ -1213,47 +1224,61 @@
       return;
     }
 
-    let remainingWd = amount;
-    if (state.earningsBalance >= remainingWd) {
-      state.earningsBalance -= remainingWd;
-    } else {
-      remainingWd -= state.earningsBalance;
-      state.earningsBalance = 0;
-      state.rechargeBalance = Math.max(0, state.rechargeBalance - remainingWd);
+    isSubmittingWithdrawal = true;
+    if (wdBtn) {
+      wdBtn.disabled = true;
+      wdBtn.innerText = "Authorizing Withdrawal...";
     }
 
-    state.totalWithdrawn += amount;
-    const wdId = 'WD_' + Date.now();
-    const wdRecord = {
-      id: wdId,
-      amount: amount,
-      name: name,
-      account: account,
-      ifsc: ifsc,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    };
+    try {
+      let remainingWd = amount;
+      if (state.earningsBalance >= remainingWd) {
+        state.earningsBalance -= remainingWd;
+      } else {
+        remainingWd -= state.earningsBalance;
+        state.earningsBalance = 0;
+        state.rechargeBalance = Math.max(0, state.rechargeBalance - remainingWd);
+      }
 
-    pendingWithdrawals.unshift(wdRecord);
-    localStorage.setItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
+      state.totalWithdrawn += amount;
+      const wdId = 'WD_' + Date.now();
+      const wdRecord = {
+        id: wdId,
+        amount: amount,
+        name: name,
+        account: account,
+        ifsc: ifsc,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
 
-    state.transactions.unshift({
-      type: 'Withdrawal Pending',
-      name: `Settlement to ${account} (${wdId})`,
-      amount: -amount,
-      status: 'PENDING',
-      time: 'Processing'
-    });
+      pendingWithdrawals.unshift(wdRecord);
+      localStorage.setItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
 
-    document.getElementById("accBankName").innerText = name;
-    document.getElementById("accBankNumber").innerText = account;
-    document.getElementById("accBankIfsc").innerText = ifsc || "UPI Instant Node";
+      state.transactions.unshift({
+        type: 'Withdrawal Pending',
+        name: `Settlement to ${account} (${wdId})`,
+        amount: -amount,
+        status: 'PENDING',
+        time: 'Processing'
+      });
 
-    saveUserState();
-    await sendWithdrawalToTelegram(wdRecord);
-    playTerminalChime('success');
-    closeModal('withdrawModal');
-    updateUI();
-    alert("Withdrawal authorized successfully! 100% settlement routed to custodial clearing.");
+      document.getElementById("accBankName").innerText = name;
+      document.getElementById("accBankNumber").innerText = account;
+      document.getElementById("accBankIfsc").innerText = ifsc || "UPI Instant Node";
+
+      saveUserState();
+      await sendWithdrawalToTelegram(wdRecord);
+      playTerminalChime('success');
+      closeModal('withdrawModal');
+      updateUI();
+      alert("Withdrawal authorized successfully! 100% settlement routed to custodial clearing.");
+    } finally {
+      isSubmittingWithdrawal = false;
+      if (wdBtn) {
+        wdBtn.disabled = false;
+        wdBtn.innerText = "Authorize Withdrawal";
+      }
+    }
   }
 
   function adminApproveWithdrawal(wdId) {
@@ -1768,7 +1793,7 @@
       </div>
     `).join("");
   }
- </script>
+</script>
 <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
@@ -1835,8 +1860,14 @@
       const meta = getPlanMetaForRecord(p);
       if (!p.planNo) p.planNo = meta.planNo;
       if (!p.title) p.title = meta.title;
-      if (!p.daily) p.daily = meta.daily;
-      if (!p.days) p.days = meta.days;
+      if (Number(p.id) === 7 || Number(p.price) === 2500) {
+        p.daily = 2700;
+        p.days = 14;
+        p.total = 37800;
+      } else {
+        if (!p.daily) p.daily = meta.daily;
+        if (!p.days) p.days = meta.days;
+      }
       if (!p.img) p.img = meta.img;
       if (typeof p.payoutsClaimed !== 'number' || isNaN(p.payoutsClaimed)) p.payoutsClaimed = 0;
       if (!p.lastPayoutTime) p.lastPayoutTime = p.boughtAt || now;
@@ -2327,8 +2358,8 @@
     playTerminalChime('success');
     startApp();
   };
-  </script>
-  <script>
+      </script>
+      <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2516,8 +2547,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-  </script>
-  <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+      </script>
+      <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
