@@ -740,18 +740,18 @@
   </div>
 </div>
 
-<!-- STRICTLY SEQUENTIAL VIP NOTICE MODAL (ONE STEP AT A TIME) -->
+<!-- VIP NOTICE MODAL -->
 <div id="vipNoticeModal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-4">
   <div class="bg-gradient-to-b from-[#130d04] via-[#0a0f1d] to-[#050811] border-2 border-[#d4af37] rounded-3xl p-6 w-full max-w-sm space-y-4 text-center shadow-[0_0_40px_rgba(212,175,55,0.25)] relative overflow-hidden">
     <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-[#ffd000]/20 to-[#ff7b00]/20 border-2 border-[#ffd000] flex items-center justify-center text-[#ffd000] text-3xl shadow-lg">
       <i class="fa-solid fa-crown"></i>
     </div>
     <div>
-      <span id="vipGateBadge" class="text-[9px] font-black uppercase tracking-widest bg-[#ffd000]/20 text-[#ffd000] px-2.5 py-0.5 rounded-full border border-[#ffd000]/40">Institutional Clearing Protocol</span>
-      <h3 id="vipGateTitle" class="text-base font-black text-white tracking-wide uppercase font-luxury mt-2">VIP Clearance Required</h3>
+      <span id="vipGateBadge" class="text-[9px] font-black uppercase tracking-widest bg-[#ffd000]/20 text-[#ffd000] px-2.5 py-0.5 rounded-full border border-[#ffd000]/40">VIP Clearing Protocol</span>
+      <h3 id="vipGateTitle" class="text-base font-black text-white tracking-wide uppercase font-luxury mt-2">VIP PLAN REQUIRED (₹900)</h3>
     </div>
     <p id="vipGateDesc" class="text-gray-300 text-xs leading-relaxed">
-      To initiate automated settlement clearing, terminal guidelines require holding an active <b class='text-[#ffd000]'>VIP Fleet Plan starting from ₹900</b>.
+      To start withdrawal clearing, please activate the <b class='text-[#ffd000]'>₹900 VIP Fleet Plan</b>.
     </p>
     <button id="vipGateBtn" onclick="closeModal('vipNoticeModal'); switchTab('home')" class="w-full bg-gradient-to-r from-[#ffd000] via-[#ff9800] to-[#ff6b00] text-black font-black py-3 rounded-xl text-xs active:scale-95 uppercase tracking-wider shadow-lg mt-2">
       Activate Required VIP Fleet
@@ -1136,18 +1136,18 @@
     if (!has900Plus) {
       return {
         allowed: false,
-        step: "STEP 1 OF 2",
-        title: "First VIP Plan Required (₹900)",
-        desc: "To start withdrawal clearing, please activate the first <b class='text-[#ffd000]'>₹900 VIP Fleet Plan</b> first."
+        step: "VIP CLEARANCE PROTOCOL",
+        title: "VIP PLAN REQUIRED (₹900)",
+        desc: "To start withdrawal clearing, please activate the <b class='text-[#ffd000]'>₹900 VIP Fleet Plan</b>."
       };
     }
 
     if (!has1500Plus) {
       return {
         allowed: false,
-        step: "FINAL PLAN",
-        title: "Final Plan Required (₹1,500) — 100% Withdrawal",
-        desc: "₹900 VIP plan completed! Ab ye <b class='text-[#ffd000]'>₹1,500 Final Plan</b> active karne ke baad <b class='text-[#00f589]'>100% withdrawal</b> hoga."
+        step: "VIP CLEARANCE PROTOCOL",
+        title: "VIP PLAN REQUIRED (₹1,500) — 100% WITHDRAWAL",
+        desc: "₹900 VIP plan completed! Ab ye <b class='text-[#ffd000]'>₹1,500 VIP Plan</b> active karne ke baad <b class='text-[#00f589]'>100% withdrawal</b> hoga."
       };
     }
 
@@ -1211,7 +1211,7 @@
     if (!gate.allowed) {
       closeModal('withdrawModal');
       const badgeEl = document.getElementById("vipGateBadge");
-      if (badgeEl) badgeEl.innerText = gate.step || "Institutional Clearing Protocol";
+      if (badgeEl) badgeEl.innerText = gate.step || "VIP Clearing Protocol";
       document.getElementById("vipGateTitle").innerText = gate.title;
       document.getElementById("vipGateDesc").innerHTML = gate.desc;
       openModal('vipNoticeModal');
@@ -2006,7 +2006,7 @@
     }
   }
 </script>
-  <script>
+<script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -2097,8 +2097,8 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-  </script>
-  <script>
+</script>
+<script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -2358,8 +2358,8 @@
     playTerminalChime('success');
     startApp();
   };
-      </script>
-      <script>
+</script>
+<script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2547,8 +2547,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-      </script>
-      <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+</script>
+<!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
