@@ -1079,10 +1079,10 @@
       let seconds = parseInt(timer % 60, 10);
       minutes = minutes < 10 ? "0" + minutes : minutes;
       seconds = seconds < 10 ? "0" + seconds : seconds;
-      display.textContent = minutes + ":" + seconds;
+      if (display) display.textContent = minutes + ":" + seconds;
       if (--timer < 0) {
         clearInterval(depositInterval);
-        display.textContent = "Time Expired / Refresh";
+        if (display) display.textContent = "Time Expired / Refresh";
       }
     }, 1000);
   }
@@ -1126,7 +1126,7 @@
     showCustomAlert("Fleet Allocated Successfully!", `${plan.planNo} - ${plan.title} activated using recharge balance! 24H Dividend cycle live.`, "fa-ship");
   }
 </script>
-<script>
+  <script>
   let isSubmittingWithdrawal = false;
 
   function checkWithdrawalClearance() {
@@ -1319,8 +1319,8 @@
     saveUserState();
     updateUI();
   }
-</script>
-<script>
+  </script>
+  <script>
   function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), timeoutMs);
@@ -1827,8 +1827,8 @@
       </div>
     `).join("");
   }
-</script>
-<script>
+  </script>
+  <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -2039,8 +2039,8 @@
       }
     }
   }
-</script>
-<script>
+  </script>
+  <script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -2131,8 +2131,8 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-</script>
-<script>
+  </script>
+  <script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -2411,8 +2411,8 @@
     }
     scSyncPhoneRecord(phone, true);
   };
-</script>
-<script>
+      </script>
+  <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2621,8 +2621,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 1500);
   });
-</script>
-<!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+  </script>
+  <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
@@ -2636,7 +2636,7 @@
     <i class="fa-solid fa-headset text-2xl text-[#ffd000] drop-shadow-md"></i>
   </a>
 </div>
-<script>
+  <script>
   function scAttachLivePhoneListener(phone) {
     const p = scNormPhone(phone);
     if (!seaCargoRtdb || p.length !== 10) return;
@@ -2713,3 +2713,5 @@
 
 </body>
 </html>
+
+                                     
