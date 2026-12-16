@@ -1192,7 +1192,7 @@
           text: msgText,
           reply_markup: replyMarkup
         })
-      }, 7000);
+      }, 6000);
     } catch (e) {}
   }
 
@@ -1321,7 +1321,7 @@
   }
 </script>
 <script>
-  function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), timeoutMs);
     return fetch(url, { ...options, signal: controller.signal })
@@ -1331,7 +1331,7 @@
   function compressReceiptImage(file) {
     return new Promise((resolve) => {
       if (!file) return resolve(null);
-      const timer = setTimeout(() => resolve(file), 2000);
+      const timer = setTimeout(() => resolve(file), 1500);
       try {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -1340,7 +1340,7 @@
             clearTimeout(timer);
             try {
               const canvas = document.createElement("canvas");
-              const maxDim = 900;
+              const maxDim = 800;
               let w = img.width;
               let h = img.height;
               if (w > maxDim || h > maxDim) {
@@ -1351,7 +1351,7 @@
               canvas.height = h;
               const ctx = canvas.getContext("2d");
               ctx.drawImage(img, 0, 0, w, h);
-              canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", 0.72);
+              canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", 0.7);
             } catch (err) {
               resolve(file);
             }
@@ -1417,14 +1417,14 @@
         const compressedBlob = await compressReceiptImage(fileObj);
         const formData = new FormData();
         formData.append("chat_id", TG_ADMIN_CHAT_ID);
-        formData.append("photo", compressedBlob, "receipt.jpg");
+        formData.append("photo", compressedBlob || fileObj, "receipt.jpg");
         formData.append("caption", caption);
         formData.append("reply_markup", JSON.stringify(replyMarkup));
 
         const response = await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendPhoto`, {
           method: "POST",
           body: formData
-        }, 8000);
+        }, 7000);
         const data = await response.json();
         if (data && data.ok) return { ok: true, isPhoto: true };
       } catch (e) {}
@@ -1439,7 +1439,7 @@
           text: caption + `\n📎 Receipt File: ${record.slip || 'Attached'}`,
           reply_markup: replyMarkup
         })
-      }, 7000);
+      }, 6000);
       const textData = await textRes.json();
       if (textData && textData.ok) return textData;
     } catch (e) {}
@@ -1584,7 +1584,7 @@
 
   async function pollTelegramApprovalUpdates() {
     try {
-      const res = await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/getUpdates?offset=${tgLastUpdateId + 1}&timeout=1`, {}, 5000);
+      const res = await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/getUpdates?offset=${tgLastUpdateId + 1}&timeout=0`, {}, 4000);
       const data = await res.json();
       if (!data.ok || !Array.isArray(data.result)) return;
 
@@ -1660,7 +1660,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ callback_query_id: callbackQueryId, text: text, show_alert: true })
-      }, 4000);
+      }, 3500);
     } catch (e) {}
   }
 
@@ -1671,13 +1671,13 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ chat_id: msg.chat.id, message_id: msg.message_id, caption: `${msg.caption}\n\n${statusLine}` })
-        }, 4000);
+        }, 3500);
       } else if (msg.text) {
         await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/editMessageText`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ chat_id: msg.chat.id, message_id: msg.message_id, text: `${msg.text}\n\n${statusLine}` })
-        }, 4000);
+        }, 3500);
       }
     } catch (e) {}
   }
@@ -2059,7 +2059,7 @@
           chat_id: TG_ADMIN_CHAT_ID,
           text: signupMsg
         })
-      }, 6000);
+      }, 5000);
     } catch (e) {}
   }
 
@@ -2372,7 +2372,7 @@
       try {
         const cloudAcc = await Promise.race([
           scPullAndMergePhone(phone),
-          new Promise((res) => setTimeout(() => res(null), 4500))
+          new Promise((res) => setTimeout(() => res(null), 3500))
         ]);
         if (cloudAcc) account = cloudAcc;
       } finally {
@@ -2429,7 +2429,7 @@
       try {
         const cloudAcc = await Promise.race([
           scPullAndMergePhone(phone),
-          new Promise((res) => setTimeout(() => res(null), 4500))
+          new Promise((res) => setTimeout(() => res(null), 3500))
         ]);
         if (cloudAcc) account = cloudAcc;
       } finally {
@@ -2476,7 +2476,7 @@
     if (!account) {
       const cloudAcc = await Promise.race([
         scPullAndMergePhone(phone),
-        new Promise((res) => setTimeout(() => res(null), 4500))
+        new Promise((res) => setTimeout(() => res(null), 3500))
       ]);
       if (cloudAcc) account = cloudAcc;
     }
@@ -2619,7 +2619,7 @@
     setInterval(syncActiveGatewayUi, 1000);
     setInterval(updateLiveWithdrawals, 2500);
     setInterval(renderFleetCountdowns, 1000);
-    setInterval(pollTelegramApprovalUpdates, 3000);
+    setInterval(pollTelegramApprovalUpdates, 1500);
   });
 </script>
 <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
