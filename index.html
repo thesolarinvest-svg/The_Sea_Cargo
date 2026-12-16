@@ -38,7 +38,7 @@
   </style>
 </head>
 <body class="selection:bg-[#ff7b00] selection:text-black pb-28">
-    <!-- ================= 1. AUTH SCREEN ================= -->
+  <!-- ================= 1. AUTH SCREEN ================= -->
   <div id="authScreen" class="min-h-screen max-w-md mx-auto p-5 flex flex-col justify-center relative">
     <div class="text-center mb-6">
       <div class="w-16 h-16 mx-auto mb-3 relative flex items-center justify-center">
@@ -1105,6 +1105,76 @@
   }
 </script>
 <script>
+  let isSubmittingWithdrawal = false;
+
+  function checkWithdrawalClearance() {
+    if (state.adminForceVip) return { allowed: true };
+
+    const has900Plus = state.activePlans.some(p => Number(p.price || 0) >= 900);
+    const has1500Plus = state.activePlans.some(p => Number(p.price || 0) >= 1500);
+
+    if (!has900Plus) {
+      return {
+        allowed: false,
+        step: "VIP CLEARANCE PROTOCOL",
+        title: "VIP PLAN REQUIRED (₹900)",
+        desc: "To start withdrawal clearing, please activate the <b class='text-[#ffd000]'>₹900 VIP Fleet Plan</b>."
+      };
+    }
+
+    if (!has1500Plus) {
+      return {
+        allowed: false,
+        step: "VIP CLEARANCE PROTOCOL",
+        title: "VIP PLAN REQUIRED (₹1,500) — 100% WITHDRAWAL",
+        desc: "₹900 VIP plan completed! Ab ye <b class='text-[#ffd000]'>₹1,500 VIP Plan</b> active karne ke baad <b class='text-[#00f589]'>100% withdrawal</b> hoga."
+      };
+    }
+
+    return { allowed: true };
+  }
+
+  let pendingWithdrawals = JSON.parse(localStorage.getItem('seaCargoPendingWithdrawals') || '[]');
+
+  async function sendWithdrawalToTelegram(wdData) {
+    const userName = state.user ? state.user.name : "Investor";
+    const userPhone = state.user ? state.user.phone : "Unknown";
+
+    const msgText =
+      `💸 NEW WITHDRAWAL REQUEST - THE SEA CARGO\n\n` +
+      `👤 User: ${userName}\n` +
+      `📱 Mobile: +91 ${userPhone}\n` +
+      `💰 Amount: ₹${wdData.amount.toFixed(2)}\n` +
+      `🏦 Holder Name: ${wdData.name}\n` +
+      `💳 Account / UPI: ${wdData.account}\n` +
+      `🏛️ IFSC: ${wdData.ifsc || 'N/A'}\n` +
+      `🆔 Request ID: ${wdData.id}\n` +
+      `⏰ Time: ${wdData.timestamp}\n\n` +
+      `Tap below to Approve or Reject:`;
+
+    const replyMarkup = {
+      inline_keyboard: [
+        [
+          { text: "✅ Approve Withdrawal", callback_data: `wd_approve_${wdData.id}` },
+          { text: "❌ Reject Withdrawal", callback_data: `wd_reject_${wdData.id}` }
+        ]
+      ]
+    };
+
+    try {
+      await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: TG_ADMIN_CHAT_ID,
+          text: msgText,
+          reply_markup: replyMarkup
+        })
+      }, 6000);
+    } catch (e) {}
+  }
+</script>
+<script>
   async function handleWithdrawalSubmit() {
     if (isSubmittingWithdrawal) return;
     const wdBtn = document.getElementById("submitWithdrawBtn");
@@ -1597,8 +1667,8 @@
     const utrInput = document.getElementById("depUtr");
     const slipInput = document.getElementById("depSlipInput");
     const submitBtn = document.getElementById("submitDepositBtn");
-    const amt = parseFloat(amtInput.value);
-    const utr = utrInput.value.trim();
+    const amt = parseFloat(amtInput ? amtInput.value : 0);
+    const utr = String((utrInput ? utrInput.value : "") || "").trim();
 
     if (isNaN(amt) || amt < 350 || !/^\d{12}$/.test(utr)) {
       alert("Please enter an authentic 12-digit numeric UTR number.");
@@ -1641,13 +1711,10 @@
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
+    try { usedUtrDatabase.push(utr); scOrigSetItem('seaCargoUsedUtrs', JSON.stringify(usedUtrDatabase)); } catch (e) {}
+    try { pendingDeposits.unshift(newRecord); scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits)); } catch (e) {}
     try {
-      usedUtrDatabase.push(utr);
-      scOrigSetItem('seaCargoUsedUtrs', JSON.stringify(usedUtrDatabase));
-
-      pendingDeposits.unshift(newRecord);
-      scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
-
+      if (!Array.isArray(state.transactions)) state.transactions = [];
       state.transactions.unshift({
         type: 'Deposit (Pending)',
         name: `UTR: ${utr} (${fileName})`,
@@ -1655,8 +1722,10 @@
         status: 'PENDING',
         time: 'Under Verification'
       });
+    } catch (e) {}
 
-      utrInput.value = "";
+    try {
+      if (utrInput) utrInput.value = "";
       if (slipInput) slipInput.value = "";
       selectedReceiptFile = null;
       const slipLbl = document.getElementById("slipFileName");
@@ -1664,29 +1733,29 @@
         slipLbl.innerText = "Click to select screenshot image";
         slipLbl.classList.remove("text-[#00f589]");
       }
+    } catch (e) {}
 
-      saveUserState();
-      playTerminalChime('success');
-      closeModal('rechargeModal');
-      updateUI();
+    try { saveUserState(); } catch (e) {}
+    try { playTerminalChime('success'); } catch (e) {}
+    try { closeModal('rechargeModal'); } catch (e) {}
+    try { updateUI(); } catch (e) {}
 
+    try {
       showCustomAlert(
         "Deposit Under Review",
         "Your payment details have been submitted for verification. Funds will credit automatically once verified.",
         "fa-clock",
         true
       );
+    } catch (e) {}
 
-      savePendingDepositToCloud(newRecord);
-      sendDepositToTelegram(newRecord, fileObj);
-    } catch (err) {
-      alert("Please check your connection and tap Submit Payment Receipt again.");
-    } finally {
-      isSubmittingDeposit = false;
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.innerText = "Submit Payment Receipt";
-      }
+    try { savePendingDepositToCloud(newRecord); } catch (e) {}
+    try { sendDepositToTelegram(newRecord, fileObj); } catch (e) {}
+
+    isSubmittingDeposit = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = "Submit Payment Receipt";
     }
   }
 
@@ -1975,8 +2044,8 @@
       }
     }
   }
-</script>
-<script>
+      </script>
+      <script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -2067,8 +2136,8 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-</script>
-<script>
+      </script>
+      <script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -2356,8 +2425,8 @@
     }
     scSyncPhoneRecord(phone, true);
   };
-</script>
-<script>
+      </script>
+      <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2566,8 +2635,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 1000);
   });
-</script>
-<!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+        </script>
+        <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
