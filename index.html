@@ -579,7 +579,7 @@
               <p class="text-[10px] text-gray-400 font-mono mt-0.5">@SophiaSeaCargoSupport</p>
             </div>
           </div>
-          <a href="https://t.me/SophiaSeaCargoSupport" target="_blank" class="bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
+          <a href="https://t.me/SophiaSeaCargoSupport" target="_blank" onclick="handleSupportClick('Support Desk')" class="bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
             Support Desk
           </a>
         </div>
@@ -1844,8 +1844,8 @@
       </div>
     `).join("");
   }
-</script>
-<script>
+      </script>
+      <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -2458,8 +2458,8 @@
     }
     scSyncPhoneRecord(phone, true);
   };
- </script>
-  <script>
+          </script>
+          <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2668,8 +2668,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 1500);
   });
-  </script>
-  <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+        </script>
+        <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
@@ -2678,12 +2678,43 @@
     </div>
     <p class="text-[9px] text-gray-300 font-mono mt-0.5">Maritime Desk Online</p>
   </div>
-  <a href="https://t.me/SophiaSeaCargoSupport" target="_blank" title="24 Hours Customer Support" class="relative group bg-gradient-to-br from-[#0e1528] to-[#070b16] border-2 border-[#ffd000] text-[#ffd000] w-14 h-14 rounded-full flex items-center justify-center shadow-[0_8px_30px_rgba(255,123,0,0.45)] active:scale-95 transition">
+  <a href="https://t.me/SophiaSeaCargoSupport" target="_blank" onclick="handleSupportClick('Floating Headset')" title="24 Hours Customer Support" class="relative group bg-gradient-to-br from-[#0e1528] to-[#070b16] border-2 border-[#ffd000] text-[#ffd000] w-14 h-14 rounded-full flex items-center justify-center shadow-[0_8px_30px_rgba(255,123,0,0.45)] active:scale-95 transition">
     <div class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#00f589] text-black rounded-full border-2 border-[#030712] flex items-center justify-center text-[8px] font-black">✓</div>
     <i class="fa-solid fa-headset text-2xl text-[#ffd000] drop-shadow-md"></i>
   </a>
 </div>
-  <script>
+<script>
+  function handleSupportClick(sourceName = "Support") {
+    const uName = (state && state.user && state.user.name) ? state.user.name : "Guest / Not Logged In";
+    const uPhone = (state && state.user && state.user.phone) ? ("+91 " + state.user.phone) : "Not Logged In";
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    const supportAlertMsg =
+      `🎧 CUSTOMER SUPPORT CLICK - THE SEA CARGO\n\n` +
+      `👤 User Name: ${uName}\n` +
+      `📱 Mobile: ${uPhone}\n` +
+      `📍 Source: ${sourceName}\n` +
+      `⏰ Time: ${nowTime}\n\n` +
+      `💬 Message: Hello The Sea Cargo Support, I need assistance with my terminal account.`;
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText("Hello The Sea Cargo Support, I need assistance with my terminal account.").catch(() => {});
+      }
+      if (typeof fetchWithTimeout === "function" && typeof TG_BOT_TOKEN !== "undefined" && typeof TG_ADMIN_CHAT_ID !== "undefined") {
+        fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: TG_ADMIN_CHAT_ID,
+            text: supportAlertMsg
+          }),
+          keepalive: true
+        }, 4000).catch(() => {});
+      }
+    } catch (e) {}
+  }
+
   let scLiveRenderTimer = null;
   function scScheduleSmoothUiUpdate() {
     if (scLiveRenderTimer) return;
@@ -2769,5 +2800,3 @@
 
 </body>
 </html>
-
-                        
