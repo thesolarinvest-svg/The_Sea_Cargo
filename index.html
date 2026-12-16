@@ -38,7 +38,7 @@
   </style>
 </head>
 <body class="selection:bg-[#ff7b00] selection:text-black pb-28">
-  <!-- ================= 1. AUTH SCREEN ================= -->
+    <!-- ================= 1. AUTH SCREEN ================= -->
   <div id="authScreen" class="min-h-screen max-w-md mx-auto p-5 flex flex-col justify-center relative">
     <div class="text-center mb-6">
       <div class="w-16 h-16 mx-auto mb-3 relative flex items-center justify-center">
@@ -579,7 +579,7 @@
               <p class="text-[10px] text-gray-400 font-mono mt-0.5">@SophiaSeaCargoSupport</p>
             </div>
           </div>
-          <a href="https://t.me/SophiaSeaCargoSupport" target="_blank" onclick="handleSupportClick('Support Desk')" class="bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
+          <a href="https://t.me/SophiaSeaCargoSupport?text=Hello%20The%20Sea%20Cargo%20Support%2C%20I%20need%20assistance%20with%20my%20terminal%20account." target="_blank" onclick="handleSupportClick('Support Desk')" class="bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
             Support Desk
           </a>
         </div>
@@ -898,16 +898,7 @@
 
   const registeredUsers = JSON.parse(localStorage.getItem('seaCargoUsers') || '{}');
   let usedUtrDatabase = JSON.parse(localStorage.getItem('seaCargoUsedUtrs') || '[]');
-  let usedReceiptKeys = JSON.parse(localStorage.getItem('seaCargoUsedReceipts') || '[]');
   let pendingDeposits = JSON.parse(localStorage.getItem('seaCargoPendingDeposits') || '[]');
-
-  function getFileSignature(fileObj) {
-    if (!fileObj) return "";
-    const nm = String(fileObj.name || "receipt").trim().toLowerCase();
-    const sz = Number(fileObj.size || 0);
-    const lm = Number(fileObj.lastModified || 0);
-    return `${nm}__${sz}__${lm}`;
-  }
 
   const UPI_GATEWAY_POOL = [
     {
@@ -1032,19 +1023,7 @@
   function handleSlipSelection(input) {
     const label = document.getElementById("slipFileName");
     if (input && input.files && input.files[0]) {
-      const candFile = input.files[0];
-      const sig = getFileSignature(candFile);
-      if (sig && usedReceiptKeys.includes(sig)) {
-        input.value = "";
-        selectedReceiptFile = null;
-        if (label) {
-          label.innerText = "Click to select screenshot image";
-          label.classList.remove("text-[#00f589]");
-        }
-        alert("Duplicate Screenshot: Yeh screenshot pehle hi submit kiya ja chuka hai. Naya payment screenshot attach karein.");
-        return;
-      }
-      selectedReceiptFile = candFile;
+      selectedReceiptFile = input.files[0];
       if (label) {
         label.innerText = `Selected: ${selectedReceiptFile.name}`;
         label.classList.add("text-[#00f589]");
@@ -1090,7 +1069,7 @@
     const plan = FLEET_PLANS.find(p => p.id === id);
     if (!plan) return;
 
-    const currentRecharge = Number(state.rechargeBalance || 0);
+    const currentRecharge = Math.max(0, Number(state.rechargeBalance || 0));
     if (currentRecharge < plan.price) {
       const depInput = document.getElementById("depAmount");
       if (depInput) depInput.value = plan.price;
@@ -1383,7 +1362,6 @@
         amount: Number(record.amount || 0),
         upiUsed: record.upiUsed || "",
         slip: record.slip || "",
-        receiptSig: record.receiptSig || "",
         status: record.status || "PENDING",
         timestamp: record.timestamp || "",
         createdAt: record.createdAt || Date.now()
@@ -1432,20 +1410,6 @@
         if (data && data.ok) return { ok: true, isPhoto: true };
       } catch (e) {}
     }
-
-    try {
-      const textRes = await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: TG_ADMIN_CHAT_ID,
-          text: caption + `\n📎 Receipt File: ${record.slip || 'Attached'}`,
-          reply_markup: replyMarkup
-        })
-      }, 6000);
-      const textData = await textRes.json();
-      if (textData && textData.ok) return textData;
-    } catch (e) {}
 
     return { ok: true, queuedLocally: true };
   }
@@ -1714,12 +1678,6 @@
       return;
     }
 
-    const fileSig = getFileSignature(fileObj);
-    if (fileSig && usedReceiptKeys.includes(fileSig)) {
-      alert("Duplicate Screenshot: Yeh screenshot pehle hi use ho chuka hai. Naya screenshot attach karein.");
-      return;
-    }
-
     const fileName = fileObj.name || "receipt.jpg";
     const activeGateway = getActiveUpiGateway();
     const activeUserName = state.user ? state.user.name : "Investor";
@@ -1740,25 +1698,16 @@
       amount: amt,
       upiUsed: activeGateway.vpa,
       slip: fileName,
-      receiptSig: fileSig,
       status: 'PENDING',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
     try {
-      await sendDepositToTelegram(newRecord, fileObj);
-
       usedUtrDatabase.push(utr);
       scOrigSetItem('seaCargoUsedUtrs', JSON.stringify(usedUtrDatabase));
 
-      if (fileSig) {
-        usedReceiptKeys.push(fileSig);
-        scOrigSetItem('seaCargoUsedReceipts', JSON.stringify(usedReceiptKeys));
-      }
-
       pendingDeposits.unshift(newRecord);
       scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
-      savePendingDepositToCloud(newRecord);
 
       state.transactions.unshift({
         type: 'Deposit (Pending)',
@@ -1788,6 +1737,9 @@
         "fa-clock",
         true
       );
+
+      savePendingDepositToCloud(newRecord);
+      sendDepositToTelegram(newRecord, fileObj);
     } catch (err) {
       alert("Please check your connection and tap Submit Payment Receipt again.");
     } finally {
@@ -1844,8 +1796,8 @@
       </div>
     `).join("");
   }
-</script>
-<script>
+      </script>
+      <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -2084,8 +2036,8 @@
       }
     }
   }
-</script>
-<script>
+      </script>
+      <script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -2176,8 +2128,8 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-</script>
-<script>
+      </script>
+      <script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -2238,12 +2190,19 @@
     const mergedWithdrawn = Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0));
     const mergedInvested = Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0));
 
-    const lHasWd = lTx.some(t => String((t && t.type) || "").toLowerCase().includes("withdrawal"));
-    const cHasWd = cTx.some(t => String((t && t.type) || "").toLowerCase().includes("withdrawal"));
-    const mergedEarnings = (lHasWd || cHasWd)
+    const lHasDeduction = lTx.some(t => {
+      const typ = String((t && t.type) || "").toLowerCase();
+      return typ.includes("withdrawal") || typ.includes("fleet allocation");
+    });
+    const cHasDeduction = cTx.some(t => {
+      const typ = String((t && t.type) || "").toLowerCase();
+      return typ.includes("withdrawal") || typ.includes("fleet allocation");
+    });
+
+    const mergedEarnings = (lHasDeduction || cHasDeduction)
       ? Math.min(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0))
       : Math.max(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0));
-    const mergedRecharge = (lHasWd || cHasWd)
+    const mergedRecharge = (lHasDeduction || cHasDeduction)
       ? Math.min(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0))
       : Math.max(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0));
 
@@ -2458,8 +2417,8 @@
     }
     scSyncPhoneRecord(phone, true);
   };
-</script>
-<script>
+      </script>
+      <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2668,8 +2627,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 1500);
   });
-</script>
-<!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+      </script>
+      <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
@@ -2678,7 +2637,7 @@
     </div>
     <p class="text-[9px] text-gray-300 font-mono mt-0.5">Maritime Desk Online</p>
   </div>
-  <a href="https://t.me/SophiaSeaCargoSupport" target="_blank" onclick="handleSupportClick('Floating Headset')" title="24 Hours Customer Support" class="relative group bg-gradient-to-br from-[#0e1528] to-[#070b16] border-2 border-[#ffd000] text-[#ffd000] w-14 h-14 rounded-full flex items-center justify-center shadow-[0_8px_30px_rgba(255,123,0,0.45)] active:scale-95 transition">
+  <a href="https://t.me/SophiaSeaCargoSupport?text=Hello%20The%20Sea%20Cargo%20Support%2C%20I%20need%20assistance%20with%20my%20terminal%20account." target="_blank" onclick="handleSupportClick('Floating Headset')" title="24 Hours Customer Support" class="relative group bg-gradient-to-br from-[#0e1528] to-[#070b16] border-2 border-[#ffd000] text-[#ffd000] w-14 h-14 rounded-full flex items-center justify-center shadow-[0_8px_30px_rgba(255,123,0,0.45)] active:scale-95 transition">
     <div class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#00f589] text-black rounded-full border-2 border-[#030712] flex items-center justify-center text-[8px] font-black">✓</div>
     <i class="fa-solid fa-headset text-2xl text-[#ffd000] drop-shadow-md"></i>
   </a>
