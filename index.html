@@ -1804,8 +1804,8 @@
       </div>
     `).join("");
   }
-</script>
-<script>
+    </script>
+    <script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
@@ -2044,8 +2044,8 @@
       }
     }
   }
-      </script>
-      <script>
+ </script>
+  <script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -2136,8 +2136,8 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-      </script>
-      <script>
+  </script>
+  <script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -2198,21 +2198,13 @@
     const mergedWithdrawn = Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0));
     const mergedInvested = Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0));
 
-    const lHasDeduction = lTx.some(t => {
-      const typ = String((t && t.type) || "").toLowerCase();
-      return typ.includes("withdrawal") || typ.includes("fleet allocation");
-    });
-    const cHasDeduction = cTx.some(t => {
-      const typ = String((t && t.type) || "").toLowerCase();
-      return typ.includes("withdrawal") || typ.includes("fleet allocation");
-    });
+    const lEarn = Number(l.earningsBalance || 0);
+    const cEarn = Number(c.earningsBalance || 0);
+    const lRech = Number(l.rechargeBalance || 0);
+    const cRech = Number(c.rechargeBalance || 0);
 
-    const mergedEarnings = (lHasDeduction || cHasDeduction)
-      ? Math.min(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0))
-      : Math.max(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0));
-    const mergedRecharge = (lHasDeduction || cHasDeduction)
-      ? Math.min(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0))
-      : Math.max(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0));
+    const mergedEarnings = (lEarn > 0 && cEarn > 0) ? Math.min(lEarn, cEarn) : Math.max(lEarn, cEarn);
+    const mergedRecharge = (lRech > 0 && cRech > 0) ? Math.min(lRech, cRech) : Math.max(lRech, cRech);
 
     const out = Object.assign({}, c, l, {
       rechargeBalance: Math.max(0, Number(mergedRecharge || 0)),
@@ -2425,8 +2417,8 @@
     }
     scSyncPhoneRecord(phone, true);
   };
-      </script>
-      <script>
+        </script>
+  <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2635,8 +2627,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 1000);
   });
-        </script>
-        <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+  </script>
+  <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
@@ -2650,7 +2642,7 @@
     <i class="fa-solid fa-headset text-2xl text-[#ffd000] drop-shadow-md"></i>
   </a>
 </div>
-<script>
+  <script>
   function handleSupportClick(sourceName = "Support") {
     return true;
   }
@@ -2740,3 +2732,5 @@
 
 </body>
 </html>
+
+          
