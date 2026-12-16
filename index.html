@@ -1349,24 +1349,26 @@
 
   async function savePendingDepositToCloud(record) {
     if (!seaCargoRtdb || !record || !record.id) return;
+    const cleanName = record.userName || record.name || "Investor";
     try {
       await seaCargoRtdb.ref("pendingDeposits/" + record.id).update({
         id: record.id,
         phone: String(record.phone || "").replace(/\D/g, "").slice(-10),
-        name: record.userName || "Investor",
+        name: cleanName,
+        userName: cleanName,
         utr: record.utr,
         amount: Number(record.amount || 0),
         upiUsed: record.upiUsed || "",
         slip: record.slip || "",
         status: record.status || "PENDING",
         timestamp: record.timestamp || "",
-        createdAt: Date.now()
+        createdAt: record.createdAt || Date.now()
       });
     } catch (e) {}
   }
 
   async function sendDepositToTelegram(record, fileObj) {
-    const userName = record.userName || (state.user ? state.user.name : "Investor");
+    const userName = record.userName || record.name || (state.user ? state.user.name : "Investor");
     const userPhone = record.phone || (state.user ? state.user.phone : "Unknown");
 
     const caption =
@@ -1689,6 +1691,7 @@
     const newRecord = {
       id: 'DEP_' + Date.now(),
       phone: activeUserPhone,
+      name: activeUserName,
       userName: activeUserName,
       utr: utr,
       amount: amt,
@@ -2005,8 +2008,8 @@
       }
     }
   }
-</script>
-<script>
+      </script>
+  <script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -2097,8 +2100,8 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-</script>
-<script>
+  </script>
+  <script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -2358,8 +2361,8 @@
     playTerminalChime('success');
     startApp();
   };
-</script>
-<script>
+  </script>
+  <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2547,8 +2550,8 @@
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 3000);
   });
-</script>
-<!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+  </script>
+  <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
@@ -2562,7 +2565,7 @@
     <i class="fa-solid fa-headset text-2xl text-[#ffd000] drop-shadow-md"></i>
   </a>
 </div>
-<script>
+  <script>
   function scAttachLivePhoneListener(phone) {
     const p = scNormPhone(phone);
     if (!seaCargoRtdb || p.length !== 10) return;
@@ -2606,13 +2609,38 @@
     } catch (e) {}
   }
 
+  function scAttachApprovedDepositsListener() {
+    if (!seaCargoRtdb) return;
+    try {
+      seaCargoRtdb.ref("pendingDeposits").off();
+      seaCargoRtdb.ref("pendingDeposits").on("value", async (snap) => {
+        if (!snap.exists() || scIsPullingCloud) return;
+        const map = snap.val() || {};
+        for (const depId of Object.keys(map)) {
+          const rec = map[depId];
+          if (!rec) continue;
+          const st = String(rec.status || "").toUpperCase();
+          const targetP = scNormPhone(rec.phone || "");
+          if (st === "APPROVED" && targetP.length === 10) {
+            await applyDepositApprovalToTargetPhone(targetP, rec);
+          } else if (st === "REJECTED" && targetP.length === 10) {
+            await applyDepositRejectionToTargetPhone(targetP, rec);
+          }
+        }
+      });
+    } catch (e) {}
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
     const activeP = scNormPhone(localStorage.getItem("seaCargoLastPhone") || "");
     if (activeP.length === 10) {
       scAttachLivePhoneListener(activeP);
     }
+    scAttachApprovedDepositsListener();
   });
 </script>
 
 </body>
 </html>
+
+      
