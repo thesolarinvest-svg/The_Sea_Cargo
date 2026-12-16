@@ -30,9 +30,9 @@
       border: 2px solid #d4af37;
       box-shadow: 0 10px 25px rgba(0,0,0,0.7), inset 0 0 14px rgba(212, 175, 55, 0.3);
     }
-    .fade-item { animation: fadeIn 0.4s ease-in-out; }
+    .fade-item { animation: fadeIn 0.25s ease-out; }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-5px); }
+      from { opacity: 0.7; transform: translateY(-2px); }
       to { opacity: 1; transform: translateY(0); }
     }
   </style>
@@ -576,10 +576,10 @@
             </div>
             <div>
               <h4 class="text-xs font-black text-white uppercase tracking-wider">24 Hours Customer Support</h4>
-              <p class="text-[10px] text-gray-400 font-mono mt-0.5">+91 96828-14718</p>
+              <p class="text-[10px] text-gray-400 font-mono mt-0.5">@SophiaSeaCargoSupport</p>
             </div>
           </div>
-          <a href="https://wa.me/919682814718?text=Hello%20The%20Sea%20Cargo%20Support" target="_blank" class="bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
+          <a href="https://t.me/SophiaSeaCargoSupport" target="_blank" class="bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black font-black px-3.5 py-2 rounded-xl text-xs active:scale-95 shadow-md uppercase tracking-wider">
             Support Desk
           </a>
         </div>
@@ -859,23 +859,8 @@
     if (!Array.isArray(obj.transactions)) obj.transactions = [];
     if (typeof obj.lastCheckinTime !== 'number' || isNaN(obj.lastCheckinTime)) obj.lastCheckinTime = 0;
 
-    const approvedTxSum = obj.transactions
-      .filter(t => {
-        const typ = String((t && t.type) || "").toLowerCase();
-        const tm = String((t && t.time) || "").toLowerCase();
-        const st = String((t && t.status) || "").toUpperCase();
-        return (st === 'APPROVED' || tm.includes('approved') || typ.includes('capital deposit') || typ.includes('deposit approved')) && Number((t && t.amount) || 0) > 0;
-      })
-      .reduce((s, t) => s + Number(t.amount || 0), 0);
-
-    if (approvedTxSum > Number(obj.totalDeposited || 0)) {
-      obj.totalDeposited = approvedTxSum;
-    }
-
-    const expectedUnspentRecharge = Math.max(0, Number(obj.totalDeposited || 0) - Number(obj.totalInvested || 0));
-    if (Number(obj.totalDeposited || 0) > 0 && Number(obj.rechargeBalance || 0) < expectedUnspentRecharge && Number(obj.totalWithdrawn || 0) === 0) {
-      obj.rechargeBalance = expectedUnspentRecharge;
-    }
+    obj.rechargeBalance = Math.max(0, Number(obj.rechargeBalance || 0));
+    obj.earningsBalance = Math.max(0, Number(obj.earningsBalance || 0));
 
     obj.activePlans.forEach(p => {
       const meta = getPlanMetaForRecord(p);
@@ -901,14 +886,6 @@
       .filter(p => !isPlanCompleted(p))
       .reduce((sum, p) => sum + Number(p.daily || 0), 0);
     obj.dailyIncome = runningYield;
-
-    const maxExpectedCapital = Math.max(
-      0,
-      Number(obj.totalDeposited || 0) + Number(obj.earningsBalance || 0) - Number(obj.totalInvested || 0) - Number(obj.totalWithdrawn || 0)
-    );
-    if (obj.activePlans.length > 0 && obj.rechargeBalance > maxExpectedCapital) {
-      obj.rechargeBalance = maxExpectedCapital;
-    }
   }
 
   normalizeUserState(state);
@@ -921,7 +898,16 @@
 
   const registeredUsers = JSON.parse(localStorage.getItem('seaCargoUsers') || '{}');
   let usedUtrDatabase = JSON.parse(localStorage.getItem('seaCargoUsedUtrs') || '[]');
+  let usedReceiptKeys = JSON.parse(localStorage.getItem('seaCargoUsedReceipts') || '[]');
   let pendingDeposits = JSON.parse(localStorage.getItem('seaCargoPendingDeposits') || '[]');
+
+  function getFileSignature(fileObj) {
+    if (!fileObj) return "";
+    const nm = String(fileObj.name || "receipt").trim().toLowerCase();
+    const sz = Number(fileObj.size || 0);
+    const lm = Number(fileObj.lastModified || 0);
+    return `${nm}__${sz}__${lm}`;
+  }
 
   const UPI_GATEWAY_POOL = [
     {
@@ -1046,7 +1032,19 @@
   function handleSlipSelection(input) {
     const label = document.getElementById("slipFileName");
     if (input && input.files && input.files[0]) {
-      selectedReceiptFile = input.files[0];
+      const candFile = input.files[0];
+      const sig = getFileSignature(candFile);
+      if (sig && usedReceiptKeys.includes(sig)) {
+        input.value = "";
+        selectedReceiptFile = null;
+        if (label) {
+          label.innerText = "Click to select screenshot image";
+          label.classList.remove("text-[#00f589]");
+        }
+        alert("Duplicate Screenshot: Yeh screenshot pehle hi submit kiya ja chuka hai. Naya payment screenshot attach karein.");
+        return;
+      }
+      selectedReceiptFile = candFile;
       if (label) {
         label.innerText = `Selected: ${selectedReceiptFile.name}`;
         label.classList.add("text-[#00f589]");
@@ -1074,6 +1072,7 @@
     clearInterval(depositInterval);
     let timer = duration;
     const display = document.getElementById("countdownTimerText");
+    if (display) display.textContent = "05:00";
     depositInterval = setInterval(() => {
       let minutes = parseInt(timer / 60, 10);
       let seconds = parseInt(timer % 60, 10);
@@ -1126,7 +1125,7 @@
     showCustomAlert("Fleet Allocated Successfully!", `${plan.planNo} - ${plan.title} activated using recharge balance! 24H Dividend cycle live.`, "fa-ship");
   }
 </script>
-  <script>
+<script>
   let isSubmittingWithdrawal = false;
 
   function checkWithdrawalClearance() {
@@ -1220,7 +1219,9 @@
       return;
     }
 
-    const totalAvailable = Number(state.rechargeBalance || 0) + Number(state.earningsBalance || 0);
+    state.earningsBalance = Math.max(0, Number(state.earningsBalance || 0));
+    state.rechargeBalance = Math.max(0, Number(state.rechargeBalance || 0));
+    const totalAvailable = state.earningsBalance + state.rechargeBalance;
     if (amount > totalAvailable) {
       alert("Requested settlement exceeds your total available capital!");
       return;
@@ -1235,14 +1236,15 @@
     try {
       let remainingWd = amount;
       if (state.earningsBalance >= remainingWd) {
-        state.earningsBalance -= remainingWd;
+        state.earningsBalance = Math.max(0, state.earningsBalance - remainingWd);
+        remainingWd = 0;
       } else {
-        remainingWd -= state.earningsBalance;
+        remainingWd = Math.max(0, remainingWd - state.earningsBalance);
         state.earningsBalance = 0;
         state.rechargeBalance = Math.max(0, state.rechargeBalance - remainingWd);
       }
 
-      state.totalWithdrawn += amount;
+      state.totalWithdrawn = Number(state.totalWithdrawn || 0) + amount;
       const wdId = 'WD_' + Date.now();
       const wdRecord = {
         id: wdId,
@@ -1254,7 +1256,7 @@
       };
 
       pendingWithdrawals.unshift(wdRecord);
-      localStorage.setItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
+      scOrigSetItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
 
       state.transactions.unshift({
         type: 'Withdrawal Pending',
@@ -1273,7 +1275,7 @@
       playTerminalChime('success');
       closeModal('withdrawModal');
       updateUI();
-      alert("Withdrawal authorized successfully! 100% settlement routed to custodial clearing.");
+      alert("Withdrawal authorized successfully! Balance deducted & routed to custodial clearing.");
     } finally {
       isSubmittingWithdrawal = false;
       if (wdBtn) {
@@ -1286,7 +1288,7 @@
   function adminApproveWithdrawal(wdId) {
     const idx = pendingWithdrawals.findIndex(w => w.id === wdId);
     if (idx !== -1) pendingWithdrawals.splice(idx, 1);
-    localStorage.setItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
+    scOrigSetItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
     const tx = state.transactions.find(t => t.name.includes(wdId));
     if (tx) {
       tx.type = 'Withdrawal Approved';
@@ -1305,12 +1307,12 @@
       refundAmt = pendingWithdrawals[idx].amount || 0;
       pendingWithdrawals.splice(idx, 1);
     }
-    localStorage.setItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
+    scOrigSetItem('seaCargoPendingWithdrawals', JSON.stringify(pendingWithdrawals));
     const tx = state.transactions.find(t => t.name.includes(wdId));
     if (tx) {
       if (!refundAmt) refundAmt = Math.abs(tx.amount || 0);
-      state.earningsBalance += refundAmt;
-      state.totalWithdrawn = Math.max(0, state.totalWithdrawn - refundAmt);
+      state.earningsBalance = Number(state.earningsBalance || 0) + refundAmt;
+      state.totalWithdrawn = Math.max(0, Number(state.totalWithdrawn || 0) - refundAmt);
       tx.type = 'Withdrawal Rejected';
       tx.time = 'Refunded to Earnings';
       tx.amount = refundAmt;
@@ -1319,8 +1321,8 @@
     saveUserState();
     updateUI();
   }
-  </script>
-  <script>
+</script>
+<script>
   function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), timeoutMs);
@@ -1331,7 +1333,7 @@
   function compressReceiptImage(file) {
     return new Promise((resolve) => {
       if (!file) return resolve(null);
-      const timer = setTimeout(() => resolve(file), 1500);
+      const timer = setTimeout(() => resolve(file), 1200);
       try {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -1381,6 +1383,7 @@
         amount: Number(record.amount || 0),
         upiUsed: record.upiUsed || "",
         slip: record.slip || "",
+        receiptSig: record.receiptSig || "",
         status: record.status || "PENDING",
         timestamp: record.timestamp || "",
         createdAt: record.createdAt || Date.now()
@@ -1446,7 +1449,8 @@
 
     return { ok: true, queuedLocally: true };
   }
-
+</script>
+<script>
   async function applyDepositApprovalToTargetPhone(targetPhone, record) {
     const p = scNormPhone(targetPhone);
     const amt = Number((record && record.amount) || 0);
@@ -1698,14 +1702,21 @@
       return;
     }
 
-    if (usedUtrDatabase.includes(utr)) {
-      alert("UTR Duplicate: This reference number has already been submitted.");
+    const txAlreadyHasUtr = Array.isArray(state.transactions) && state.transactions.some(t => String((t && t.name) || "").includes(utr));
+    if (usedUtrDatabase.includes(utr) || txAlreadyHasUtr) {
+      alert("UTR Duplicate: Yeh UTR number pehle hi submit ho chuka hai. Dobara submit nahi ho sakta.");
       return;
     }
 
     const fileObj = (slipInput && slipInput.files && slipInput.files[0]) ? slipInput.files[0] : selectedReceiptFile;
     if (!fileObj) {
       alert("Payment slip required: Please attach transaction screenshot.");
+      return;
+    }
+
+    const fileSig = getFileSignature(fileObj);
+    if (fileSig && usedReceiptKeys.includes(fileSig)) {
+      alert("Duplicate Screenshot: Yeh screenshot pehle hi use ho chuka hai. Naya screenshot attach karein.");
       return;
     }
 
@@ -1729,6 +1740,7 @@
       amount: amt,
       upiUsed: activeGateway.vpa,
       slip: fileName,
+      receiptSig: fileSig,
       status: 'PENDING',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
@@ -1738,6 +1750,11 @@
 
       usedUtrDatabase.push(utr);
       scOrigSetItem('seaCargoUsedUtrs', JSON.stringify(usedUtrDatabase));
+
+      if (fileSig) {
+        usedReceiptKeys.push(fileSig);
+        scOrigSetItem('seaCargoUsedReceipts', JSON.stringify(usedReceiptKeys));
+      }
 
       pendingDeposits.unshift(newRecord);
       scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
@@ -1827,11 +1844,14 @@
       </div>
     `).join("");
   }
-  </script>
-  <script>
+</script>
+<script>
   const maskedNames = ["R*****h", "V*****m", "A***y", "S*****a", "D****k", "M***j", "P***a", "R***t", "S****h", "A***t", "V***y", "K***n"];
   const amountPool = [1200, 1850, 2400, 3100, 3500, 4200, 4800, 5200, 6500, 7500, 9200];
   let currentIndex = 0;
+  let lastPlansMarkupKey = "";
+  let lastTxMarkupKey = "";
+
   function updateLiveWithdrawals() {
     const ticker = document.getElementById("liveWithdrawTicker");
     if (!ticker) return;
@@ -1841,7 +1861,7 @@
       const amtIdx = (currentIndex + i * 2) % amountPool.length;
       const randomUTR = Math.floor(100000 + Math.random() * 900000);
       html += `
-        <div class="flex justify-between items-center bg-[#030712] p-2 rounded-xl border border-white/5 fade-item">
+        <div class="flex justify-between items-center bg-[#030712] p-2 rounded-xl border border-white/5">
           <span class="text-gray-300 font-semibold font-mono tracking-wider">${maskedNames[nameIdx]}</span>
           <span class="text-[#00f589] font-black font-mono">₹${amountPool[amtIdx]}.00</span>
           <span class="text-[9px] text-gray-500 font-mono">UTR: ${randomUTR}***</span>
@@ -1935,19 +1955,27 @@
       stateUpdated = true;
     }
 
-    if (countEl) countEl.innerText = `${runningPlans.length} Active`;
-    if (yldEl) yldEl.innerText = `₹ ${Number(state.dailyIncome || 0).toFixed(2)}`;
+    if (countEl && countEl.innerText !== `${runningPlans.length} Active`) {
+      countEl.innerText = `${runningPlans.length} Active`;
+    }
+    if (yldEl && yldEl.innerText !== `₹ ${Number(state.dailyIncome || 0).toFixed(2)}`) {
+      yldEl.innerText = `₹ ${Number(state.dailyIncome || 0).toFixed(2)}`;
+    }
 
     if (stateUpdated) {
       saveUserState();
     }
 
     if (state.activePlans.length === 0) {
-      plansList.innerHTML = `<div class="text-center py-6 space-y-2"><i class="fa-solid fa-ship text-2xl text-gray-600"></i><p class="text-gray-500 text-xs">No active fleets allocated yet.</p><button onclick="switchTab('home')" class="text-[10px] text-orange-400 underline font-bold">Explore Fleet Plans</button></div>`;
+      const emptyKey = "EMPTY_PLANS";
+      if (lastPlansMarkupKey !== emptyKey) {
+        lastPlansMarkupKey = emptyKey;
+        plansList.innerHTML = `<div class="text-center py-6 space-y-2"><i class="fa-solid fa-ship text-2xl text-gray-600"></i><p class="text-gray-500 text-xs">No active fleets allocated yet.</p><button onclick="switchTab('home')" class="text-[10px] text-orange-400 underline font-bold">Explore Fleet Plans</button></div>`;
+      }
       return;
     }
 
-    plansList.innerHTML = state.activePlans.map(p => {
+    const rowsData = state.activePlans.map(p => {
       const meta = getPlanMetaForRecord(p);
       const imgUrl = p.img || meta.img;
       const planLabel = p.planNo || meta.planNo;
@@ -1959,21 +1987,30 @@
       const nextPayout = Number(p.lastPayoutTime || now) + (24 * 60 * 60 * 1000);
       const remainingMs = Math.max(0, nextPayout - now);
       const timeText = completed ? "Term Completed (Inactive)" : formatTimeRemaining(remainingMs);
+      const statusLabel = completed ? "INACTIVE" : "ACTIVE";
+      const subLine = completed
+        ? `✓ Completed (${claimedDays}/${totalDays} Days)`
+        : `⏱ Next in: ${timeText} (${claimedDays}/${totalDays} Days)`;
+      return { imgUrl, planLabel, planTitle, dailyAmt, completed, statusLabel, subLine };
+    });
 
-      return `
-        <div class="bg-[#030712] p-3 rounded-2xl border ${completed ? 'border-white/10 opacity-75' : 'border-orange-500/25'} flex items-center gap-3 fade-item">
-          <img src="${imgUrl}" alt="${planTitle}" class="w-16 h-16 rounded-xl object-cover border border-white/10 shrink-0 bg-black">
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center justify-between gap-2">
-              <p class="font-bold text-white text-xs truncate">${planLabel} - ${planTitle}</p>
-              <span class="text-[9px] px-2 py-0.5 rounded-md font-mono font-bold shrink-0 ${completed ? 'bg-gray-700/50 text-gray-300 border border-white/10' : 'bg-orange-500/20 text-orange-400 border border-orange-500/30'}">${completed ? 'INACTIVE' : 'ACTIVE'}</span>
-            </div>
-            <p class="text-[10px] text-[#00f589] font-mono mt-0.5">Daily Dividend: ₹${dailyAmt}.00</p>
-            <span class="text-[9px] text-[#ffd000] font-mono block mt-0.5 font-bold">${completed ? `✓ Completed (${claimedDays}/${totalDays} Days)` : `⏱ Next in: ${timeText} (${claimedDays}/${totalDays} Days)`}</span>
+    const nextKey = JSON.stringify(rowsData);
+    if (nextKey === lastPlansMarkupKey) return;
+    lastPlansMarkupKey = nextKey;
+
+    plansList.innerHTML = rowsData.map(r => `
+      <div class="bg-[#030712] p-3 rounded-2xl border ${r.completed ? 'border-white/10 opacity-75' : 'border-orange-500/25'} flex items-center gap-3">
+        <img src="${r.imgUrl}" alt="${r.planTitle}" class="w-16 h-16 rounded-xl object-cover border border-white/10 shrink-0 bg-black">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-bold text-white text-xs truncate">${r.planLabel} - ${r.planTitle}</p>
+            <span class="text-[9px] px-2 py-0.5 rounded-md font-mono font-bold shrink-0 ${r.completed ? 'bg-gray-700/50 text-gray-300 border border-white/10' : 'bg-orange-500/20 text-orange-400 border border-orange-500/30'}">${r.statusLabel}</span>
           </div>
+          <p class="text-[10px] text-[#00f589] font-mono mt-0.5">Daily Dividend: ₹${r.dailyAmt}.00</p>
+          <span class="text-[9px] text-[#ffd000] font-mono block mt-0.5 font-bold">${r.subLine}</span>
         </div>
-      `;
-    }).join("");
+      </div>
+    `).join("");
   }
 
   function formatTimeRemaining(ms) {
@@ -1987,7 +2024,7 @@
 
   function updateUI() {
     normalizeUserState(state);
-    const shownBalance = Number(state.earningsBalance || 0) + Number(state.rechargeBalance || 0);
+    const shownBalance = Math.max(0, Number(state.earningsBalance || 0) + Number(state.rechargeBalance || 0));
     const bal = document.getElementById("balanceDisplay");
     const ledgerBal = document.getElementById("ledgerBalanceDisplay");
     const dep = document.getElementById("ledgerDepositDisplay");
@@ -1996,19 +2033,23 @@
     const count = document.getElementById("activePlanCount");
     const runningPlansCount = state.activePlans.filter(p => !isPlanCompleted(p)).length;
 
-    if (bal) bal.innerText = `₹ ${shownBalance.toFixed(2)}`;
-    if (ledgerBal) ledgerBal.innerText = `₹ ${shownBalance.toFixed(2)}`;
-    if (dep) dep.innerText = `₹ ${Number(state.totalDeposited || 0).toFixed(2)}`;
-    if (wth) wth.innerText = `₹ ${Number(state.totalWithdrawn || 0).toFixed(2)}`;
-    if (yld) yld.innerText = `₹ ${Number(state.dailyIncome || 0).toFixed(2)}`;
-    if (count) count.innerText = `${runningPlansCount} Active`;
+    const balText = `₹ ${shownBalance.toFixed(2)}`;
+    if (bal && bal.innerText !== balText) bal.innerText = balText;
+    if (ledgerBal && ledgerBal.innerText !== balText) ledgerBal.innerText = balText;
+    const depText = `₹ ${Number(state.totalDeposited || 0).toFixed(2)}`;
+    if (dep && dep.innerText !== depText) dep.innerText = depText;
+    const wthText = `₹ ${Number(state.totalWithdrawn || 0).toFixed(2)}`;
+    if (wth && wth.innerText !== wthText) wth.innerText = wthText;
+    const yldText = `₹ ${Number(state.dailyIncome || 0).toFixed(2)}`;
+    if (yld && yld.innerText !== yldText) yld.innerText = yldText;
+    if (count && count.innerText !== `${runningPlansCount} Active`) count.innerText = `${runningPlansCount} Active`;
 
     const gate = checkWithdrawalClearance();
     const topBadge = document.getElementById("topVipBadge");
     const accPill = document.getElementById("accVipPill");
     if (topBadge && accPill) {
       if (gate.allowed) {
-        topBadge.className = "bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black text-[10px] font-black px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-md animate-pulse";
+        topBadge.className = "bg-gradient-to-r from-[#ffd000] to-[#ff7b00] text-black text-[10px] font-black px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-md";
         topBadge.innerHTML = `<i class="fa-solid fa-crown text-[9px]"></i> VIP VERIFIED`;
         accPill.className = "text-[9px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider bg-[#ffd000]/20 text-[#ffd000] border border-[#ffd000]/40";
         accPill.innerText = "VIP Cleared";
@@ -2025,22 +2066,26 @@
 
     const txList = document.getElementById("txHistoryList");
     if (txList) {
-      if (state.transactions.length > 0) {
-        txList.innerHTML = state.transactions.map(t => `
-          <div class="bg-[#030712] p-2.5 rounded-xl border border-white/5 flex justify-between items-center">
-            <div><p class="font-bold text-white text-[11px]">${t.type}</p><p class="text-[9px] text-gray-500">${t.name} • ${t.time}</p></div>
-            <span class="font-black text-xs ${t.status === 'PENDING' ? 'text-yellow-400' : (t.amount > 0 ? 'text-[#00f589]' : 'text-orange-400')} font-mono">
-              ${t.status === 'PENDING' ? '⏳ ₹' + t.amount : (t.amount > 0 ? '+' : '') + '₹' + Math.abs(t.amount)}
-            </span>
-          </div>
-        `).join("");
-      } else {
-        txList.innerHTML = `<p class="text-gray-500 text-center py-4">No transactions recorded yet.</p>`;
+      const txKey = JSON.stringify(state.transactions || []);
+      if (txKey !== lastTxMarkupKey) {
+        lastTxMarkupKey = txKey;
+        if (state.transactions.length > 0) {
+          txList.innerHTML = state.transactions.map(t => `
+            <div class="bg-[#030712] p-2.5 rounded-xl border border-white/5 flex justify-between items-center">
+              <div><p class="font-bold text-white text-[11px]">${t.type}</p><p class="text-[9px] text-gray-500">${t.name} • ${t.time}</p></div>
+              <span class="font-black text-xs ${t.status === 'PENDING' ? 'text-yellow-400' : (t.amount > 0 ? 'text-[#00f589]' : 'text-orange-400')} font-mono">
+                ${t.status === 'PENDING' ? '⏳ ₹' + t.amount : (t.amount > 0 ? '+' : '') + '₹' + Math.abs(t.amount)}
+              </span>
+            </div>
+          `).join("");
+        } else {
+          txList.innerHTML = `<p class="text-gray-500 text-center py-4">No transactions recorded yet.</p>`;
+        }
       }
     }
   }
-  </script>
-  <script>
+      </script>
+      <script>
   async function sendNewSignupToTelegram(userData) {
     const signupMsg =
       `🆕 NEW SIGN UP ALERT - THE SEA CARGO\n\n` +
@@ -2131,8 +2176,8 @@
     alert("Cargo Account created successfully! Initial balance is ₹0.00. Unlocking Terminal...");
     startApp();
   }
-  </script>
-  <script>
+      </script>
+      <script>
   const seaCargoFirebaseConfig = {
     apiKey: "AIzaSyBn1FTj4tBBwH0RUZmUYnO0jQsDY8N3BfM",
     authDomain: "sea-cargo-data-store.firebaseapp.com",
@@ -2189,20 +2234,22 @@
 
     const mergedPlans = lPlans.length >= cPlans.length ? lPlans : cPlans;
     const mergedTx = lTx.length >= cTx.length ? lTx : cTx;
-    const mergedEarnings = Math.max(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0));
     const mergedDeposited = Math.max(Number(l.totalDeposited || 0), Number(c.totalDeposited || 0));
     const mergedWithdrawn = Math.max(Number(l.totalWithdrawn || 0), Number(c.totalWithdrawn || 0));
     const mergedInvested = Math.max(Number(l.totalInvested || 0), Number(c.totalInvested || 0));
 
-    let mergedRecharge = Math.max(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0));
-    const maxRemainingRecharge = Math.max(0, mergedDeposited - mergedInvested);
-    if (mergedPlans.length > 0 && mergedRecharge > maxRemainingRecharge) {
-      mergedRecharge = maxRemainingRecharge;
-    }
+    const lHasWd = lTx.some(t => String((t && t.type) || "").toLowerCase().includes("withdrawal"));
+    const cHasWd = cTx.some(t => String((t && t.type) || "").toLowerCase().includes("withdrawal"));
+    const mergedEarnings = (lHasWd || cHasWd)
+      ? Math.min(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0))
+      : Math.max(Number(l.earningsBalance || 0), Number(c.earningsBalance || 0));
+    const mergedRecharge = (lHasWd || cHasWd)
+      ? Math.min(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0))
+      : Math.max(Number(l.rechargeBalance || 0), Number(c.rechargeBalance || 0));
 
     const out = Object.assign({}, c, l, {
-      rechargeBalance: Math.max(0, mergedRecharge),
-      earningsBalance: mergedEarnings,
+      rechargeBalance: Math.max(0, Number(mergedRecharge || 0)),
+      earningsBalance: Math.max(0, Number(mergedEarnings || 0)),
       totalDeposited: mergedDeposited,
       totalWithdrawn: mergedWithdrawn,
       totalInvested: mergedInvested,
@@ -2411,7 +2458,7 @@
     }
     scSyncPhoneRecord(phone, true);
   };
-      </script>
+ </script>
   <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
@@ -2616,8 +2663,8 @@
     if (activeP.length === 10) {
       scPullAndMergePhone(activeP).then(() => syncActiveGatewayUi());
     }
-    setInterval(syncActiveGatewayUi, 1000);
-    setInterval(updateLiveWithdrawals, 2500);
+    setInterval(syncActiveGatewayUi, 2000);
+    setInterval(updateLiveWithdrawals, 3500);
     setInterval(renderFleetCountdowns, 1000);
     setInterval(pollTelegramApprovalUpdates, 1500);
   });
@@ -2631,12 +2678,21 @@
     </div>
     <p class="text-[9px] text-gray-300 font-mono mt-0.5">Maritime Desk Online</p>
   </div>
-  <a href="https://wa.me/919682814718?text=Hello%20The%20Sea%20Cargo%20Support,%20I%20need%20assistance%20with%20my%20terminal%20account." target="_blank" title="24 Hours Customer Support" class="relative group bg-gradient-to-br from-[#0e1528] to-[#070b16] border-2 border-[#ffd000] text-[#ffd000] w-14 h-14 rounded-full flex items-center justify-center shadow-[0_8px_30px_rgba(255,123,0,0.45)] active:scale-95 transition">
+  <a href="https://t.me/SophiaSeaCargoSupport" target="_blank" title="24 Hours Customer Support" class="relative group bg-gradient-to-br from-[#0e1528] to-[#070b16] border-2 border-[#ffd000] text-[#ffd000] w-14 h-14 rounded-full flex items-center justify-center shadow-[0_8px_30px_rgba(255,123,0,0.45)] active:scale-95 transition">
     <div class="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[#00f589] text-black rounded-full border-2 border-[#030712] flex items-center justify-center text-[8px] font-black">✓</div>
     <i class="fa-solid fa-headset text-2xl text-[#ffd000] drop-shadow-md"></i>
   </a>
 </div>
   <script>
+  let scLiveRenderTimer = null;
+  function scScheduleSmoothUiUpdate() {
+    if (scLiveRenderTimer) return;
+    scLiveRenderTimer = setTimeout(() => {
+      scLiveRenderTimer = null;
+      if (typeof updateUI === "function") updateUI();
+    }, 250);
+  }
+
   function scAttachLivePhoneListener(phone) {
     const p = scNormPhone(phone);
     if (!seaCargoRtdb || p.length !== 10) return;
@@ -2672,7 +2728,7 @@
           scOrigSetItem(stateKey, JSON.stringify(mergedSt));
           if (state && state.user && scNormPhone(state.user.phone) === p) {
             Object.assign(state, mergedSt);
-            if (typeof updateUI === "function") updateUI();
+            scScheduleSmoothUiUpdate();
           }
         }
         scIsPullingCloud = false;
@@ -2714,4 +2770,4 @@
 </body>
 </html>
 
-                                     
+                        
