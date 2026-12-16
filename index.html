@@ -1415,11 +1415,15 @@
   }
 </script>
 <script>
+  const scProcessedDepIds = new Set();
+
   async function applyDepositApprovalToTargetPhone(targetPhone, record) {
     const p = scNormPhone(targetPhone);
+    const depId = String((record && record.id) || "");
     const amt = Number((record && record.amount) || 0);
     const utr = String((record && record.utr) || "");
     if (!p || p.length !== 10 || amt <= 0) return false;
+    if (depId && scProcessedDepIds.has("APP_" + depId)) return true;
 
     const stateKey = "seaCargoUserData_" + p;
     let targetSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
@@ -1476,6 +1480,7 @@
       });
     }
 
+    if (depId) scProcessedDepIds.add("APP_" + depId);
     normalizeUserState(targetSt);
     scOrigSetItem(stateKey, JSON.stringify(targetSt));
 
@@ -1490,8 +1495,8 @@
     if (seaCargoRtdb) {
       try {
         await seaCargoRtdb.ref("users/" + p + "/state").update(targetSt);
-        if (record && record.id) {
-          await seaCargoRtdb.ref("pendingDeposits/" + record.id).update({
+        if (depId) {
+          await seaCargoRtdb.ref("pendingDeposits/" + depId).update({
             status: "APPROVED",
             approvedAt: Date.now()
           });
@@ -1503,7 +1508,11 @@
 
   async function applyDepositRejectionToTargetPhone(targetPhone, record) {
     const p = scNormPhone(targetPhone);
+    const depId = String((record && record.id) || "");
     const utr = String((record && record.utr) || "");
+    if (depId && scProcessedDepIds.has("REJ_" + depId)) return;
+    if (depId) scProcessedDepIds.add("REJ_" + depId);
+
     if (p && p.length === 10) {
       const stateKey = "seaCargoUserData_" + p;
       let targetSt = scSafeParse(localStorage.getItem(stateKey) || "null", null);
@@ -1529,9 +1538,9 @@
         }
       }
     }
-    if (seaCargoRtdb && record && record.id) {
+    if (seaCargoRtdb && depId) {
       try {
-        await seaCargoRtdb.ref("pendingDeposits/" + record.id).update({
+        await seaCargoRtdb.ref("pendingDeposits/" + depId).update({
           status: "REJECTED",
           rejectedAt: Date.now()
         });
@@ -1550,9 +1559,13 @@
     return rec;
   }
 
+  let isPollingTelegram = false;
+
   async function pollTelegramApprovalUpdates() {
+    if (isPollingTelegram) return;
+    isPollingTelegram = true;
     try {
-      const res = await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/getUpdates?offset=${tgLastUpdateId + 1}&timeout=0`, {}, 4000);
+      const res = await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/getUpdates?offset=${tgLastUpdateId + 1}&timeout=0`, {}, 3500);
       const data = await res.json();
       if (!data.ok || !Array.isArray(data.result)) return;
 
@@ -1571,6 +1584,7 @@
 
           if (actionData.startsWith("approve_")) {
             const depId = actionData.replace("approve_", "");
+            answerTelegramCallback(cb.id, "✅ Approving deposit...");
             const record = await findDepositRecordById(depId);
             if (record) {
               const targetP = scNormPhone(record.phone || ((state && state.user && state.user.phone) || localStorage.getItem('seaCargoLastPhone') || ""));
@@ -1578,48 +1592,42 @@
               pendingDeposits = pendingDeposits.filter(d => d.id !== depId);
               scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
               playTerminalChime('bonus');
-              await answerTelegramCallback(cb.id, `✅ Approved ₹${record.amount}! Wallet balance credited.`);
-              await updateTelegramStatusMessage(cb.message, `✅ STATUS: APPROVED & CREDITED (₹${record.amount})`);
-            } else {
-              await answerTelegramCallback(cb.id, "✅ Approval processed.");
+              updateTelegramStatusMessage(cb.message, `✅ STATUS: APPROVED & CREDITED (₹${Number(record.amount || 0).toFixed(2)})`);
             }
           } else if (actionData.startsWith("reject_")) {
             const depId = actionData.replace("reject_", "");
+            answerTelegramCallback(cb.id, "❌ Rejecting deposit...");
             const record = await findDepositRecordById(depId);
             if (record) {
               const targetP = scNormPhone(record.phone || ((state && state.user && state.user.phone) || localStorage.getItem('seaCargoLastPhone') || ""));
               await applyDepositRejectionToTargetPhone(targetP, record);
               pendingDeposits = pendingDeposits.filter(d => d.id !== depId);
               scOrigSetItem('seaCargoPendingDeposits', JSON.stringify(pendingDeposits));
-              await answerTelegramCallback(cb.id, `❌ Rejected UTR ${record.utr}.`);
-              await updateTelegramStatusMessage(cb.message, `❌ STATUS: REJECTED`);
-            } else {
-              await answerTelegramCallback(cb.id, "❌ Rejected.");
+              updateTelegramStatusMessage(cb.message, `❌ STATUS: REJECTED`);
             }
           } else if (actionData.startsWith("wd_approve_")) {
             const wdId = actionData.replace("wd_approve_", "");
+            answerTelegramCallback(cb.id, "✅ Approving withdrawal...");
             const wdRec = pendingWithdrawals.find(w => w.id === wdId);
             if (wdRec) {
               adminApproveWithdrawal(wdId);
-              await answerTelegramCallback(cb.id, `✅ Withdrawal ₹${wdRec.amount} Approved!`);
-              await updateTelegramStatusMessage(cb.message, `✅ WITHDRAWAL STATUS: APPROVED (₹${wdRec.amount})`);
-            } else {
-              await answerTelegramCallback(cb.id, "✅ Withdrawal approved.");
+              updateTelegramStatusMessage(cb.message, `✅ WITHDRAWAL STATUS: APPROVED (₹${Number(wdRec.amount || 0).toFixed(2)})`);
             }
           } else if (actionData.startsWith("wd_reject_")) {
             const wdId = actionData.replace("wd_reject_", "");
+            answerTelegramCallback(cb.id, "❌ Rejecting & refunding...");
             const wdRec = pendingWithdrawals.find(w => w.id === wdId);
             if (wdRec) {
               adminRejectWithdrawal(wdId);
-              await answerTelegramCallback(cb.id, `❌ Withdrawal ₹${wdRec.amount} Rejected & Refunded.`);
-              await updateTelegramStatusMessage(cb.message, `❌ WITHDRAWAL STATUS: REJECTED & REFUNDED`);
-            } else {
-              await answerTelegramCallback(cb.id, "❌ Withdrawal rejected.");
+              updateTelegramStatusMessage(cb.message, `❌ WITHDRAWAL STATUS: REJECTED & REFUNDED`);
             }
           }
         }
       }
-    } catch (err) {}
+    } catch (err) {
+    } finally {
+      isPollingTelegram = false;
+    }
   }
 
   async function answerTelegramCallback(callbackQueryId, text) {
@@ -1627,25 +1635,25 @@
       await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/answerCallbackQuery`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ callback_query_id: callbackQueryId, text: text, show_alert: true })
-      }, 3500);
+        body: JSON.stringify({ callback_query_id: callbackQueryId, text: text, show_alert: false })
+      }, 3000);
     } catch (e) {}
   }
 
   async function updateTelegramStatusMessage(msg, statusLine) {
     try {
-      if (msg.caption) {
+      if (msg && msg.caption) {
         await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/editMessageCaption`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ chat_id: msg.chat.id, message_id: msg.message_id, caption: `${msg.caption}\n\n${statusLine}` })
-        }, 3500);
-      } else if (msg.text) {
+        }, 3000);
+      } else if (msg && msg.text) {
         await fetchWithTimeout(`https://api.telegram.org/bot${TG_BOT_TOKEN}/editMessageText`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ chat_id: msg.chat.id, message_id: msg.message_id, text: `${msg.text}\n\n${statusLine}` })
-        }, 3500);
+        }, 3000);
       }
     } catch (e) {}
   }
@@ -2417,8 +2425,8 @@
     }
     scSyncPhoneRecord(phone, true);
   };
-      </script>
-      <script>
+</script>
+  <script>
   window.handlePasswordLogin = async function() {
     const phone = scNormPhone(document.getElementById("loginPhone").value);
     const pass = String(document.getElementById("loginPass").value || "").trim();
@@ -2625,10 +2633,10 @@
     setInterval(syncActiveGatewayUi, 2000);
     setInterval(updateLiveWithdrawals, 3500);
     setInterval(renderFleetCountdowns, 1000);
-    setInterval(pollTelegramApprovalUpdates, 1500);
+    setInterval(pollTelegramApprovalUpdates, 1000);
   });
-      </script>
-      <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
+  </script>
+  <!-- LUXURY 24 HOURS CUSTOMER SUPPORT HEADSET WIDGET -->
 <div class="fixed bottom-20 right-4 z-50 flex items-center gap-3">
   <div class="bg-gradient-to-r from-[#080d1a] to-[#040814] border border-[#ff7b00]/40 px-3.5 py-2 rounded-2xl shadow-2xl backdrop-blur-md text-right hidden sm:block">
     <div class="flex items-center justify-end gap-1.5">
@@ -2642,7 +2650,7 @@
     <i class="fa-solid fa-headset text-2xl text-[#ffd000] drop-shadow-md"></i>
   </a>
 </div>
-<script>
+  <script>
   function handleSupportClick(sourceName = "Support") {
     return true;
   }
@@ -2732,3 +2740,5 @@
 
 </body>
 </html>
+
+                      
